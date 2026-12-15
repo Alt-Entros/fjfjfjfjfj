@@ -1,0 +1,60 @@
+{
+  "$comment": "ryomat config - like matugen's config.toml. Paths: ~ and %VARS% expand; relative paths are relative to this folder. 'post' is PowerShell run after the file changes; 'requires' skips the template when that folder is missing.",
+  "type": "vivid",
+  "mode": "dark",
+  "templates": [
+    {
+      "name": "glazewm",
+      "input": "templates/glazewm.yaml",
+      "output": "~/.glzr/glazewm/config.yaml",
+      "post": "Invoke-RyokuGlazeReload"
+    },
+    {
+      "name": "yasb-config",
+      "input": "templates/yasb-config.yaml",
+      "output": "~/.config/yasb/config.yaml"
+    },
+    {
+      "name": "yasb-styles",
+      "input": "templates/yasb-styles.css",
+      "output": "~/.config/yasb/styles.css"
+    },
+    {
+      "name": "starship",
+      "input": "templates/starship.toml",
+      "output": "~/.config/starship.toml"
+    },
+    {
+      "name": "fastfetch",
+      "input": "templates/fastfetch.jsonc",
+      "output": "~/.config/fastfetch/config.jsonc"
+    },
+    {
+      "name": "windows-terminal",
+      "input": "templates/wt-fragment.json",
+      "output": "%LOCALAPPDATA%/Microsoft/Windows Terminal/Fragments/Ryoku/ryoku.json"
+    },
+    {
+      "name": "nvim (NvLight)",
+      "input": "templates/nvim-ryoku.lua",
+      "output": "%LOCALAPPDATA%/nvim/colors/ryoku.lua",
+      "requires": "%LOCALAPPDATA%/nvim",
+      "post": "Update-RyokuNvim"
+    },
+    {
+      "name": "colors.css",
+      "input": "templates/colors.css",
+      "output": "cache/colors.css"
+    },
+    {
+      "name": "windhawk explorer",
+      "input": "templates/windhawk-explorer-styler.json",
+      "output": "cache/windhawk-explorer-styler.json"
+    }
+  ],
+  "system": {
+    "accent": true,
+    "accentOnTitleBars": false,
+    "cmdpal": "accent"
+  }
+}

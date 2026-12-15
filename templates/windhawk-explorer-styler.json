@@ -1,0 +1,55 @@
+{
+  "theme": "",
+  "backgroundTranslucentEffect": "acrylic",
+  "backgroundTranslucentEffectRegion": "",
+  "styleConstants": [
+    "paper=<WindhawkBlur BlurAmount=\"18\" TintColor=\"#F0{{colors.paper.strip}}\" FallbackColor=\"#FF{{colors.paper.strip}}\"/>",
+    "keycap=<SolidColorBrush Color=\"#FF{{colors.keycap.strip}}\"/>",
+    "hairline=<SolidColorBrush Color=\"#42{{colors.ink.strip}}\"/>",
+    "hairlineSoft=<SolidColorBrush Color=\"#21{{colors.ink.strip}}\"/>",
+    "sun=<SolidColorBrush Color=\"{ThemeResource SystemAccentColor}\"/>",
+    "sunSoft=<SolidColorBrush Color=\"{ThemeResource SystemAccentColor}\" Opacity=\"0.18\"/>"
+  ],
+  "controlStyles": [
+    {
+      "target": "FileExplorerExtensions.CommandBarControl_Wave1 > Grid, Grid#CommandBarControlRootGrid",
+      "styles": ["Background:=$paper", "BorderThickness=0,0,0,1", "BorderBrush:=$hairlineSoft"]
+    },
+    { "target": "CommandBar#FileExplorerCommandBar", "styles": ["Background=Transparent"] },
+    {
+      "target": "Grid#NavigationBarControlGrid",
+      "styles": ["Background:=$paper", "BorderThickness=0,0,0,1", "BorderBrush:=$hairlineSoft"]
+    },
+    {
+      "target": "TabViewItem > Grid#LayoutRoot > Canvas > Microsoft.UI.Xaml.Shapes.Path#SelectedBackgroundPath",
+      "styles": ["Fill:=$paper"]
+    },
+    {
+      "target": "TabViewItem > Grid#LayoutRoot@CommonStates",
+      "styles": ["Background@PointerOver:=$sunSoft", "Background@PointerOverSelected:=$sunSoft"]
+    },
+    {
+      "target": "Microsoft.UI.Xaml.Controls.ContentPresenter > Microsoft.UI.Xaml.Controls.StackPanel > Microsoft.UI.Xaml.Controls.TextBlock",
+      "styles": ["FontFamily=Space Grotesk, Segoe Fluent Icons", "FontWeight=Medium"]
+    },
+    {
+      "target": "Grid#PART_LayoutRoot",
+      "styles": ["Background:=$keycap", "CornerRadius=6", "BorderThickness=1", "BorderBrush:=$hairlineSoft"]
+    },
+    {
+      "target": "AutoSuggestBox#FileExplorerSearchBox > Grid#LayoutRoot > TextBox > Grid@CommonStates > Border#BorderElement",
+      "styles": ["Background:=$keycap", "CornerRadius=6", "BorderThickness=0,0,0,2", "BorderBrush:=$sun"]
+    },
+    {
+      "target": "Grid#HomeViewRootGrid, FileExplorerExtensions.GalleryViewControl#GalleryViewControl > Grid, Microsoft.UI.Xaml.Controls.Grid#GalleryRootGrid, Grid#DetailsViewControlRootGrid, StackPanel#DetailsViewThumbnail > Grid",
+      "styles": ["Background:=$paper"]
+    },
+    {
+      "target": "ToolTip",
+      "styles": ["Background:=$paper", "BorderThickness=1", "BorderBrush:=$hairline", "CornerRadius=6"]
+    }
+  ],
+  "themeResourceVariables": [""],
+  "explorerFrameContainerHeight": 0,
+  "xamlDiagnosticsHandling": "alert"
+}

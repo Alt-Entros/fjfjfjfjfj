@@ -1,0 +1,31 @@
+# Ryoku for Windows - games list
+# GlazeWM ignores these windows (no tiling, borders or transparency) and
+# game-mode.ps1 pauses all GlazeWM hotkeys while one of them is in front.
+#
+# One process name per line, without ".exe". Case does not matter.
+# Games from your Steam / Riot / Epic folders are found automatically -
+# add here anything that lives elsewhere. Lines starting with "!" remove
+# an auto-detected name (if a non-game got caught).
+# After editing run:  .\apply.ps1
+
+# League of Legends / TFT / Riot Client
+League of Legends
+LeagueClient
+LeagueClientUx
+LeagueClientUxRender
+Riot Client
+RiotClientServices
+RiotClientUx
+RiotClientUxRender
+VALORANT-Win64-Shipping
+
+# Launchers
+EpicGamesLauncher
+Battle.net
+GalaxyClient
+EADesktop
+UbisoftConnect
+upc
+
+# Examples of exclusions:
+# !SomeTool

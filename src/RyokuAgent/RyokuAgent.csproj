@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ryoku Agent: background helper (no window, no admin rights). Double space -> ". " like on a Mac,
+       and a taskbar that only comes up on hover / Win key, never for a flashing button.
+       .NET Framework 4.8 is part of Windows; build with ..\..\build.ps1 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>RyokuAgent</AssemblyName>
+    <RootNamespace>Ryoku.Agent</RootNamespace>
+    <ApplicationManifest>..\RyokuSettings\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\RyokuSettings\ryoku.ico</ApplicationIcon>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <Version>1.0.0</Version>
+    <Product>Ryoku Agent</Product>
+    <Description>Ryoku for Windows - background helper</Description>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- settings.json / lib\settings-defaults.json are read the same way Ryoku Settings reads them -->
+    <Compile Include="..\RyokuSettings\Core\Json.cs" Link="Core\Json.cs" />
+    <Compile Include="..\RyokuSettings\Core\Store.cs" Link="Core\Store.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

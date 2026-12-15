@@ -1,0 +1,11 @@
+# Keep every file byte-for-byte: the scripts mix CRLF/LF and UTF-8 with/without BOM,
+# and Windows PowerShell 5.1 reads non-ASCII .ps1 correctly only with the BOM kept.
+* -text
+
+*.ps1 diff
+*.cs diff=csharp
+*.xaml diff
+*.md diff=markdown
+*.exe binary
+*.ico binary
+*.jpg binary

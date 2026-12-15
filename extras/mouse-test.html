@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mouse Test</title>
+<style>
+  :root {
+    --bg: #0b0b0d; --panel: rgba(18,18,22,.86); --ink: #e8e6e3; --dim: #8a8790; --line: #2a2930;
+    --red: #e5484d; --ok: #46a758; --warn: #f5a524; --blue: #3e9ef5;
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 13px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow: hidden; user-select: none; }
+  canvas { position: fixed; inset: 0; display: block; cursor: none; }
+  .box { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; pointer-events: none; }
+  #hud { top: 12px; left: 12px; min-width: 330px; }
+  #help { top: 12px; right: 12px; color: var(--dim); text-align: right; }
+  #verdict { left: 50%; top: 12px; transform: translateX(-50%); max-width: 520px; display: none; }
+  .row { display: flex; justify-content: space-between; gap: 18px; }
+  .k { color: var(--dim); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--red); }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--ink); }
+  h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .04em; }
+  @media (max-width: 1100px) { #verdict { left: 12px; right: 12px; transform: none; top: auto; bottom: 182px; max-width: none; } }
+  @media (max-width: 900px) { #help { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="box"></div>
+<div id="help" class="box">
+  <div><kbd>клик</kbd> захват мыши (как в игре, raw)</div>
+  <div><kbd>Esc</kbd> отпустить</div>
+  <div><kbd>Пробел</kbd> метка «был срыв»</div>
+  <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> скорость цели</div>
+  <div><kbd>F</kbd> трекинг / флики</div>
+  <div><kbd>T</kbd> след пакетов · <kbd>R</kbd> сброс</div>
+</div>
+<div id="verdict" class="box"></div>
+
+<script>
+(() => {
+  const cv = document.getElementById('c'), g = cv.getContext('2d');
+  const hud = document.getElementById('hud'), verdictEl = document.getElementById('verdict');
+  const GRAPH_H = 170, WINDOW_MS = 5000, KEEP_MS = 12000;
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  addEventListener('resize', resize); resize();
+
+  // ---------- state ----------
+  const hasRaw = 'onpointerrawupdate' in window;
+  let locked = false, rawUnadjusted = false;
+  const pos = { x: W / 2, y: (H - GRAPH_H) / 2 };
+  let S = [];                 // input samples {t, dx, dy, m, dt, cls}
+  let F = [];                 // frames {t, ft, hitch}
+  let A = [];                 // anomalies {t, kind, text}
+  let M = [];                 // markers {t, n}
+  let movIv = [];             // intervals while moving (ms)
+  let medIv = NaN, p99Iv = NaN, maxIv = NaN, medF = 16.7, p99F = NaN;
+  let missed = 0, movCount = 0, cnt = { late: 0, lost: 0, stall: 0, spike: 0, hitch: 0, pause: 0 };
+  let level = 2, mode = 'track', showTrail = true;
+  let onTime = 0, totalTime = 0, recentOn = [];  // tracking score
+  let flick = null, hits = 0, misses = 0, reacts = [];
+  const t0 = performance.now();
+
+  const mag = s => Math.max(Math.abs(s.dx), Math.abs(s.dy));
+  const pct = (arr, p) => { if (!arr.length) return NaN; const s = arr.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.round(p * (s.length - 1)))]; };
+  const f = (v, d = 1) => isFinite(v) ? v.toFixed(d) : '–';
+
+  function reset() {
+    S = []; F = []; A = []; M = []; movIv = []; missed = 0; movCount = 0;
+    cnt = { late: 0, lost: 0, stall: 0, spike: 0, hitch: 0, pause: 0 };
+    onTime = totalTime = 0; recentOn = []; hits = misses = 0; reacts = []; flick = null;
+    medIv = p99Iv = maxIv = NaN; verdictEl.style.display = 'none';
+  }
+
+  // ---------- input ----------
+  let lastClient = null;
+  function sample(e) {
+    const t = e.timeStamp;
+    let dx = e.movementX, dy = e.movementY;
+    if (!locked) {
+      if (lastClient && (dx === undefined || (dx === 0 && dy === 0))) { dx = e.clientX - lastClient.x; dy = e.clientY - lastClient.y; }
+      lastClient = { x: e.clientX, y: e.clientY };
+    }
+    if (!dx && !dy) return;
+    const prev = S[S.length - 1];
+    const s = { t, dx, dy, dt: prev ? t - prev.t : NaN, cls: 0 };
+    s.m = mag(s);
+    S.push(s);
+    if (locked) {
+      pos.x = Math.min(W, Math.max(0, pos.x + dx));
+      pos.y = Math.min(H - GRAPH_H, Math.max(0, pos.y + dy));
+    } else { pos.x = e.clientX; pos.y = e.clientY; }
+    s.x = pos.x; s.y = pos.y;
+    if (prev && s.dt < 50 && s.m >= 2 && prev.m >= 2) {
+      movIv.push(s.dt); movCount++;
+      if (movIv.length > 4000) movIv.splice(0, movIv.length - 4000);
+      if (isFinite(medIv) && s.dt > medIv * 1.6 && s.dt < medIv * 3.5) { missed++; s.cls = 1; }
+    }
+    analyse();
+  }
+  function onPointer(e) {
+    const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    if (list.length) list.forEach(sample); else sample(e);
+  }
+  document.addEventListener(hasRaw ? 'pointerrawupdate' : 'pointermove', onPointer, { passive: true });
+
+  // look back at sample i = n-4 once three later samples exist (same rules as MouseProbe)
+  function analyse() {
+    const n = S.length; if (n < 11 || !isFinite(medIv)) return;
+    const i = n - 4, s = S[i];
+    const gap = s.t - S[i - 1].t, thr = Math.max(medIv * 6, 4);
+    if (gap > thr && gap < 300) {
+      let before = true, sum = 0;
+      for (let j = i - 5; j < i; j++) { if (S[j].m < 2) before = false; sum += S[j].m; }
+      for (let j = i - 5; j < i - 1; j++) if (S[j + 1].t - S[j].t > thr) before = false;
+      let after = true; for (let j = i + 1; j < i + 4; j++) if (S[j].m < 2) after = false;
+      const restart = s.m <= 2 && S[i + 1].m > s.m;
+      const spanB = S[i - 1].t - S[i - 5].t;
+      if (restart) cnt.pause++;
+      else if (before && after && spanB > 0) {
+        const perMs = sum / spanB, expected = perMs * gap;
+        const n1 = S[i + 1].t - s.t, n2 = S[i + 2].t - S[i + 1].t;
+        let kind, text;
+        if (n1 < medIv * .25 && n2 < medIv * .25) { kind = 'stall'; text = 'пакеты пришли пачкой — подвис ПК/браузер'; }
+        else if (s.m > expected * .5) { kind = 'late'; text = 'мышь накопила движение и прислала с опозданием (радио/USB)'; }
+        else { kind = 'lost'; text = 'движение потеряно (радио/USB)'; }
+        cnt[kind]++; s.cls = 2;
+        A.push({ t: s.t, kind, text: `разрыв ${f(gap)} мс: ${text}` });
+      }
+    }
+    const nb = []; for (let j = i - 5; j <= Math.min(n - 1, i + 3); j++) if (j !== i) nb.push(S[j].m);
+    const nbm = pct(nb, .5);
+    if (s.m >= 40 && s.m > 8 * Math.max(nbm, 1) && gap < thr) {
+      cnt.spike++; s.cls = 2; A.push({ t: s.t, kind: 'spike', text: `скачок сенсора (${s.dx}, ${s.dy}) при соседях ~${f(nbm, 0)}` });
+    }
+  }
+
+  // ---------- pointer lock / keys ----------
+  cv.addEventListener('mousedown', async e => {
+    if (!locked) {
+      try { await cv.requestPointerLock({ unadjustedMovement: true }); rawUnadjusted = true; }
+      catch { try { await cv.requestPointerLock(); rawUnadjusted = false; } catch {} }
+      return;
+    }
+    if (mode === 'flick' && flick) {
+      const d = Math.hypot(pos.x - flick.x, pos.y - flick.y);
+      if (d <= flick.r) { hits++; reacts.push(performance.now() - flick.born); if (reacts.length > 30) reacts.shift(); flick = null; }
+      else misses++;
+    }
+  });
+  document.addEventListener('pointerlockchange', () => {
+    locked = document.pointerLockElement === cv; lastClient = null;
+    if (!locked) rawUnadjusted = false;
+  });
+  addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); addMarker(); }
+    else if (e.key >= '1' && e.key <= '3') level = +e.key;
+    else if (e.code === 'KeyF') { mode = mode === 'track' ? 'flick' : 'track'; flick = null; }
+    else if (e.code === 'KeyT') showTrail = !showTrail;
+    else if (e.code === 'KeyR') reset();
+  });
+
+  function addMarker() {
+    const t = performance.now();
+    M.push({ t, n: M.length + 1 });
+    const from = t - 1500, to = t + 100;
+    const a = A.filter(x => x.t >= from && x.t <= to);
+    const fr = F.filter(x => x.t >= from && x.t <= to);
+    const hitches = fr.filter(x => x.hitch), maxFt = Math.max(0, ...fr.map(x => x.ft));
+    const sm = S.filter(x => x.t >= from && x.t <= to);
+    const mp = sm.filter(x => x.cls === 1).length;
+    const maxGap = Math.max(0, ...sm.filter(x => x.dt < 300).map(x => x.dt));
+    let cls, head;
+    const dev = a.filter(x => x.kind !== 'stall');
+    if (dev.length) { cls = 'bad'; head = 'Срыв от МЫШИ / радио / USB'; }
+    else if (a.some(x => x.kind === 'stall')) { cls = 'warn'; head = 'Подвис ПК: ввод пришёл с задержкой пачкой (не мышь)'; }
+    else if (hitches.length) { cls = 'warn'; head = 'Фриз кадра — рендер/система, поток мыши чистый'; }
+    else if (isFinite(medIv) && medIv > 3) { cls = 'warn'; head = `Поток чистый, но опрос ~${f(1000 / medIv, 0)} Гц — движение ступеньками`; }
+    else { cls = 'ok'; head = 'В потоке мыши и кадрах ничего — значит не мышь'; }
+    verdictEl.innerHTML = `<h3>Метка #${M.length}: <span class="${cls}">${head}</span></h3>` +
+      `<div class="row"><span class="k">аномалий ввода за 1.5 с</span><span>${a.length}</span></div>` +
+      `<div class="row"><span class="k">пропущенных опросов</span><span>${mp}</span></div>` +
+      `<div class="row"><span class="k">макс. интервал пакетов</span><span>${f(maxGap)} мс</span></div>` +
+      `<div class="row"><span class="k">фризов кадров / макс. кадр</span><span>${hitches.length} / ${f(maxFt)} мс</span></div>` +
+      a.slice(-4).map(x => `<div class="${x.kind === 'stall' ? 'warn' : 'bad'}">· ${x.text}</div>`).join('');
+    verdictEl.style.display = 'block';
+  }
+
+  // ---------- game ----------
+  function targetPos(t) {
+    const sp = [0, .35, .6, 1][level], ph = t / 1000 * sp;
+    const cx = W / 2, cy = (H - GRAPH_H) / 2, ax = W * .36, ay = (H - GRAPH_H) * .34;
+    return { x: cx + ax * Math.sin(ph * 1.3 + Math.sin(ph * .37) * 1.5), y: cy + ay * Math.sin(ph * 1.9 + .7) };
+  }
+  function newFlick() {
+    const r = [0, 34, 26, 18][level], m = 60;
+    flick = { x: m + Math.random() * (W - 2 * m), y: m + Math.random() * (H - GRAPH_H - 2 * m), r, born: performance.now() };
+  }
+
+  // ---------- stats refresh ----------
+  setInterval(() => {
+    if (movIv.length > 30) { medIv = pct(movIv, .5); p99Iv = pct(movIv, .99); maxIv = Math.max(...movIv); }
+    const fts = F.slice(-600).map(x => x.ft);
+    if (fts.length > 30) { medF = pct(fts, .5); p99F = pct(fts, .99); }
+    renderHud();
+  }, 300);
+
+  function rateClass(hz) { return hz < 300 ? 'bad' : hz < 700 ? 'warn' : 'ok'; }
+  function renderHud() {
+    const hz = 1000 / medIv;
+    const anomalies = cnt.late + cnt.lost + cnt.spike;
+    const trackPct = totalTime ? 100 * onTime / totalTime : NaN;
+    const recent = recentOn.length ? 100 * recentOn.filter(Boolean).length / recentOn.length : NaN;
+    const rateTxt = isFinite(hz) ? `<span class="${rateClass(hz)}">${f(hz, 0)} Гц</span>` : '<span class="k">подвигай мышью</span>';
+    hud.innerHTML =
+      `<h3>MOUSE TEST · ${hasRaw ? 'pointerrawupdate' : 'pointermove (coalesced)'}</h3>` +
+      `<div class="row"><span class="k">захват</span><span>${locked ? (rawUnadjusted ? '<span class="ok">raw, без ускорения</span>' : 'pointer lock') : '<span class="warn">нет — кликни</span>'}</span></div>` +
+      `<div class="row"><span class="k">частота пакетов</span><span>${rateTxt}</span></div>` +
+      `<div class="row"><span class="k">интервал p50 / p99 / max</span><span>${f(medIv, 2)} / ${f(p99Iv, 1)} / ${f(maxIv, 1)} мс</span></div>` +
+      `<div class="row"><span class="k">пропуски опроса</span><span class="${missed / Math.max(1, movCount) > .02 ? 'warn' : ''}">${missed} (${f(100 * missed / Math.max(1, movCount), 2)}%)</span></div>` +
+      `<div class="row"><span class="k">разрывы: опозд. / потеря</span><span class="${cnt.late + cnt.lost ? 'bad' : 'ok'}">${cnt.late} / ${cnt.lost}</span></div>` +
+      `<div class="row"><span class="k">скачки сенсора</span><span class="${cnt.spike ? 'bad' : 'ok'}">${cnt.spike}</span></div>` +
+      `<div class="row"><span class="k">подвисания ПК (пачки)</span><span class="${cnt.stall ? 'warn' : 'ok'}">${cnt.stall}</span></div>` +
+      `<div class="row"><span class="k">паузы руки (не ошибка)</span><span class="k">${cnt.pause}</span></div>` +
+      `<div class="row"><span class="k">экран / кадр p99 / фризы</span><span>${f(1000 / medF, 0)} Гц / ${f(p99F, 1)} мс / <span class="${cnt.hitch ? 'warn' : 'ok'}">${cnt.hitch}</span></span></div>` +
+      (mode === 'track'
+        ? `<div class="row"><span class="k">на цели (5 с / всего)</span><span>${f(recent, 0)}% / ${f(trackPct, 0)}%</span></div>`
+        : `<div class="row"><span class="k">попадания / промахи / реакция</span><span>${hits} / ${misses} / ${f(pct(reacts, .5), 0)} мс</span></div>`) +
+      `<div style="margin-top:6px" class="${anomalies ? 'bad' : (isFinite(hz) && hz < 300 ? 'warn' : 'ok')}">` +
+      (anomalies ? 'Есть срывы со стороны мыши/радио'
+        : isFinite(hz) && hz < 300 ? 'Поток чистый, но опрос низкий — подними polling rate'
+        : isFinite(hz) ? 'Поток мыши чистый' : '') + `</div>`;
+  }
+
+  // ---------- render loop ----------
+  let lastFrame = 0;
+  function frame(now) {
+    if (lastFrame && !document.hidden) {
+      const ft = now - lastFrame;
+      const hitch = F.length > 60 && ft > medF * 1.6 && ft > medF + 4;
+      if (hitch) cnt.hitch++;
+      F.push({ t: now, ft, hitch });
+      // tracking score
+      if (mode === 'track') {
+        const tp = targetPos(now - t0);
+        const on = Math.hypot(pos.x - tp.x, pos.y - tp.y) <= 28;
+        totalTime += ft; if (on) onTime += ft;
+        recentOn.push(on); if (recentOn.length > 5 * (1000 / medF)) recentOn.shift();
+      }
+    }
+    lastFrame = now;
+    const cut = now - KEEP_MS;
+    while (S.length > 20 && S[0].t < cut) S.shift();
+    while (F.length && F[0].t < cut) F.shift();
+    while (A.length && A[0].t < now - 60000) A.shift();
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  function draw(now) {
+    g.clearRect(0, 0, W, H);
+    const playH = H - GRAPH_H;
+    // grid
+    g.strokeStyle = '#141418'; g.lineWidth = 1;
+    for (let x = 0; x < W; x += 64) { g.beginPath(); g.moveTo(x + .5, 0); g.lineTo(x + .5, playH); g.stroke(); }
+    for (let y = 0; y < playH; y += 64) { g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke(); }
+
+    // target
+    if (mode === 'track') {
+      const tp = targetPos(now - t0), on = Math.hypot(pos.x - tp.x, pos.y - tp.y) <= 28;
+      g.beginPath(); g.arc(tp.x, tp.y, 28, 0, Math.PI * 2);
+      g.fillStyle = on ? 'rgba(70,167,88,.22)' : 'rgba(229,72,77,.14)'; g.fill();
+      g.lineWidth = 2; g.strokeStyle = on ? '#46a758' : '#e5484d'; g.stroke();
+      g.beginPath(); g.arc(tp.x, tp.y, 3, 0, Math.PI * 2); g.fillStyle = g.strokeStyle; g.fill();
+    } else {
+      if (!flick) newFlick();
+      g.beginPath(); g.arc(flick.x, flick.y, flick.r, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(62,158,245,.2)'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#3e9ef5'; g.stroke();
+    }
+
+    // packet trail: one dot per mouse report — big spacing = low polling
+    if (showTrail) {
+      for (let i = S.length - 1; i >= 0; i--) {
+        const s = S[i], age = now - s.t; if (age > 300) break;
+        g.globalAlpha = 1 - age / 300;
+        g.fillStyle = s.cls === 2 ? '#e5484d' : s.cls === 1 ? '#f5a524' : '#e8e6e3';
+        g.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+      }
+      g.globalAlpha = 1;
+    }
+
+    // crosshair
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(pos.x - 10, pos.y); g.lineTo(pos.x - 3, pos.y); g.moveTo(pos.x + 3, pos.y); g.lineTo(pos.x + 10, pos.y);
+    g.moveTo(pos.x, pos.y - 10); g.lineTo(pos.x, pos.y - 3); g.moveTo(pos.x, pos.y + 3); g.lineTo(pos.x, pos.y + 10); g.stroke();
+
+    drawGraphs(now, playH);
+  }
+
+  function drawGraphs(now, top) {
+    g.fillStyle = '#0f0f12'; g.fillRect(0, top, W, GRAPH_H);
+    g.strokeStyle = '#2a2930'; g.beginPath(); g.moveTo(0, top + .5); g.lineTo(W, top + .5); g.stroke();
+    const L = 70, R = W - 12, x = t => L + (R - L) * (1 - (now - t) / WINDOW_MS);
+    const lane1 = { y: top + 14, h: 80, max: 24 }, lane2 = { y: top + 112, h: 46, max: 50 };
+    g.font = '11px ui-monospace, Consolas, monospace'; g.textBaseline = 'middle';
+    // labels + guides
+    g.fillStyle = '#8a8790';
+    g.fillText('ввод, мс', 8, lane1.y + 8); g.fillText('кадр, мс', 8, lane2.y + 8);
+    const guide = (lane, v, lbl) => {
+      const y = lane.y + lane.h - lane.h * Math.min(v, lane.max) / lane.max;
+      g.strokeStyle = '#1e1d23'; g.beginPath(); g.moveTo(L, y + .5); g.lineTo(R, y + .5); g.stroke();
+      g.fillStyle = '#5c5a62'; g.fillText(lbl, L - 26, y);
+    };
+    guide(lane1, 1, '1'); guide(lane1, 8, '8'); guide(lane1, 16, '16'); guide(lane1, 24, '24+');
+    guide(lane2, medF, f(medF, 0)); guide(lane2, 50, '50+');
+    // input intervals
+    for (const s of S) {
+      if (s.t < now - WINDOW_MS || !(s.dt < 300)) continue;
+      const h = lane1.h * Math.min(s.dt, lane1.max) / lane1.max, xx = x(s.t);
+      g.fillStyle = s.cls === 2 ? '#e5484d' : s.cls === 1 ? '#f5a524' : (s.dt > 50 ? '#33323a' : '#3e9ef5');
+      g.fillRect(xx, lane1.y + lane1.h - h, 1.5, Math.max(1, h));
+    }
+    // frames
+    for (const fr of F) {
+      if (fr.t < now - WINDOW_MS) continue;
+      const h = lane2.h * Math.min(fr.ft, lane2.max) / lane2.max;
+      g.fillStyle = fr.hitch ? '#e5484d' : '#46a758';
+      g.fillRect(x(fr.t), lane2.y + lane2.h - h, 2, Math.max(1, h));
+    }
+    // anomalies + markers
+    for (const a of A) if (a.t > now - WINDOW_MS) {
+      g.fillStyle = a.kind === 'stall' ? '#f5a524' : '#e5484d';
+      const xx = x(a.t); g.beginPath(); g.moveTo(xx - 5, top + 4); g.lineTo(xx + 5, top + 4); g.lineTo(xx, top + 12); g.fill();
+    }
+    for (const m of M) if (m.t > now - WINDOW_MS) {
+      const xx = x(m.t);
+      g.strokeStyle = '#ffffff'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(xx + .5, top); g.lineTo(xx + .5, top + GRAPH_H); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#ffffff'; g.fillText('M' + m.n, xx + 4, top + 8);
+    }
+  }
+
+  renderHud();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Ryoku: qBittorrent in Docker (linuxserver.io image).
+# The template lives in ryoku-win\qbit; qbit.ps1 install copies it to %USERPROFILE%\Project\downlader\qbit.
+#
+#   start:   .\qbit.ps1 up      (or, in this folder: docker compose up -d)
+#   stop:    .\qbit.ps1 down    (or: docker compose down)
+#   web UI:  http://localhost:8080   user: admin
+#            password: on the first start a temporary one is printed to the log - .\qbit.ps1 password
+#            (or: docker compose logs qbittorrent). Set your own in Tools -> Options -> Web UI.
+#
+# Downloads land in D:\downloded (inside the container: /downloads).
+# Settings and the torrent list are kept next to this file, in .\config.
+
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Vladivostok
+      - WEBUI_PORT=8080
+      - TORRENTING_PORT=6881
+    volumes:
+      - ./config:/config
+      - D:/downloded:/downloads
+    ports:
+      - "8080:8080"          # web UI
+      - "6881:6881"          # incoming peers
+      - "6881:6881/udp"
+    restart: unless-stopped  # comes back by itself whenever Docker Desktop starts

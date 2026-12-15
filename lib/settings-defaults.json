@@ -1,0 +1,64 @@
+{
+  "$comment": "Factory values for Ryoku Settings. Do not edit - your changes live in ..\\settings.json (only what differs from here).",
+  "wm": {
+    "gapInner": 12,
+    "gapOuter": 18,
+    "gapTop": 18,
+    "borders": true,
+    "corners": "square",
+    "fadeInactive": true,
+    "inactiveOpacity": 94,
+    "hideTitleBars": false,
+    "focusFollowsCursor": false
+  },
+  "bar": {
+    "height": 38,
+    "marginTop": 12,
+    "marginSide": 18,
+    "opacity": 94,
+    "clock24": true,
+    "seconds": false,
+    "media": true,
+    "cpu": true,
+    "memory": true,
+    "weather": true,
+    "vpn": true,
+    "zapret": true,
+    "weatherUnits": "metric",
+    "screens": "*"
+  },
+  "fonts": {
+    "ui": "Space Grotesk",
+    "display": "Fraunces"
+  },
+  "terminal": {
+    "font": "SpaceMono Nerd Font",
+    "fontSize": 11,
+    "opacity": 94,
+    "padding": 18,
+    "cursor": "bar"
+  },
+  "shell": {
+    "greeting": true
+  },
+  "agent": {
+    "doubleSpace": true,
+    "doubleSpaceExclude": "# терминалы и редакторы кода: там два пробела нужны как есть\nWindowsTerminal\nOpenConsole\nconhost\ncmd\npowershell\npwsh\nnvim\nCode\nCursor\ndevenv\nidea64\nrider64\npycharm64\nsublime_text\nnotepad++",
+    "quietTaskbar": true
+  },
+  "workspaces": {
+    "1": -1,
+    "2": -1,
+    "3": -1,
+    "4": -1,
+    "5": -1,
+    "6": -1,
+    "7": -1,
+    "8": -1,
+    "9": -1
+  },
+  "rules": {
+    "float": "",
+    "ignore": ""
+  }
+}
