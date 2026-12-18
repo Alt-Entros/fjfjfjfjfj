@@ -45,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Start
 3. **Шрифты** — Space Grotesk, Fraunces, SpaceMono Nerd Font, Noto Sans JP (кандзи в баре); сразу доступны, без перезахода.
    Ставятся и для всех пользователей ([lib/fonts-machine.ps1](lib/fonts-machine.ps1), UAC): YASB (Qt) не видит шрифты «только для меня».
 4. **Система** — тёмная тема, прозрачность, автоскрытие таскбара, Windows Terminal — консоль по умолчанию.
-   Исходные значения — в `cache\install-backup.json`, откат: `.\install.ps1 -RestoreSystem`.
+   Исходные значения — в `%LOCALAPPDATA%\Ryoku\install-backup.json`, откат: `.\install.ps1 -RestoreSystem`.
 5. **Профили PowerShell** — starship (+ fastfetch).
 6. **NvLight** — клонируется в `%LOCALAPPDATA%\nvim`, если там пусто (свой конфиг не трогается), `theme = "ryoku"`, плагины.
 7. **Конфиги** — ryomat рендерит все шаблоны; тема проводника в Windhawk, если мод уже стоит.
@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Start
    молча не запускает — у glazewm.exe в манифесте `uiAccess`), игровой режим, Ryoku Agent (точка двойным пробелом,
    панель задач не выдвигается при уведомлениях).
 
-Лог — `cache\install.log`.
+Лог — `%LOCALAPPDATA%\Ryoku\install.log`.
 
 | Флаг | |
 |---|---|
@@ -90,7 +90,7 @@ Wallpaper Engine (платный, из Steam), вход в Steam / Riot / Chrome
 Поменял что-то в rice — запусти `.\usb.ps1 F:` ещё раз.
 
 **zapret.** Стратегии работают по-разному у разных провайдеров. Если YouTube/Discord не открываются —
-Ryoku Settings → zapret → **Подобрать** (или `.\zapret.ps1 tune`), см. [zapret — подбор и обновления](#zapret--подбор-стратегии-и-обновления).
+Ryoku Settings → zapret → **Подобрать** (или `.\modules\zapret\zapret.ps1 tune`), см. [zapret — подбор и обновления](#zapret--подбор-стратегии-и-обновления).
 Вручную: `.\install.ps1 -ZapretStrategy "general (ALT2)"` или `C:\zapret\service.bat` (там же удаление и игровой фильтр).
 Антивирус может удалить WinDivert — тогда добавь `C:\zapret` в его исключения сам и запусти установщик ещё раз.
 Vanguard (античит LoL/Valorant) иногда не стартует, пока работает WinDivert: `sc stop zapret` перед игрой.
@@ -106,51 +106,51 @@ Vanguard (античит LoL/Valorant) иногда не стартует, по�
 | Раздел | Что настраивается | Куда пишется |
 |---|---|---|
 | 01 Обзор 横顔 | досье машины, текущие обои и палитра, состояние GlazeWM / YASB / помощников / zapret | — |
-| 01 Программы 導入 | всё, что ставит установщик, по группам (основа rice, дополнения, Neovim, программы, шрифты, NvLight, zapret): что стоит, а что нет; «Установить», «Установить основу», «Всё недостающее» | `install.ps1 -Only …` |
+| 01 Программы 導入 | всё, что ставит установщик ([lib/packages.json](lib/packages.json)), по группам (основа rice, дополнения, Neovim, программы, шрифты, NvLight, zapret, qBittorrent): что стоит, а что нет; «Установить», «Установить основу», «Всё недостающее» | `install.ps1 -Only …` |
 | 02 Обои 壁紙 | галерея: коллекция [Blapples](https://blapples.github.io/wallpapers/) (307 обоев, новые / старые / А–Я, «Наугад») и твои обои из `Pictures\Wallpapers`; клик — скачать, поставить обоями и перекрасить rice (webp конвертируется в png) | `Pictures\Wallpapers\Blapples`, ryomat |
 | 02 Правила окон 規則 | «всегда плавающие» и «не трогать» — по имени процесса; список открытых окон с кнопками «Плавающее» / «Не трогать» | `settings.json` → GlazeWM `window_rules` |
-| 02 Цвета 色彩 | палитра из обоев, картинки, цвета или фирменная; тип схемы, режим; акцент Windows, Command Palette | `ryomat.json`, `cache\colors.json` |
+| 02 Цвета 色彩 | палитра из обоев, картинки, цвета или фирменная; тип схемы, режим; акцент Windows, Command Palette | `ryomat.json`, `%LOCALAPPDATA%\Ryoku\colors.json` |
 | 02 Окна 合成 | отступы, рамки, углы, скрытие заголовков, прозрачность неактивных, фокус за курсором | `settings.json` → GlazeWM |
 | 02 Бар 帯 | высота, отступы, прозрачность, часы 24ч/секунды, модули (в т.ч. zapret и VPN), единицы погоды, шрифты | `settings.json` → YASB |
 | 02 Терминал 端末 | шрифт, размер, прозрачность, поля, курсор, приветствие fastfetch | `settings.json` → WT fragment, профили |
 | 03 Windows 窓 | тёмная тема, прозрачность, автоскрытие панели задач, **панель не выдвигается при уведомлениях**, **точка двойным пробелом** и где её не ставить, WT по умолчанию, системный шрифт | реестр (HKCU), `settings.json` → Ryoku Agent |
 | 03 Мониторы 画面 | экраны (имя, разрешение, где какие воркспейсы); бар вкл/выкл на каждом; привязка воркспейсов 一…九 к мониторам | `settings.json` → YASB `screens`, GlazeWM `bind_to_monitor` |
 | 03 Автозапуск 起動 | GlazeWM, слежение за обоями, игровой режим; **программы при входе**: Windows Terminal, PowerShell 7 / 5.1, Hiddify, Discord, AyuGram, Steam, Riot Client, Chrome (те, что стоят), другие записи автозагрузки и «Добавить…» — любой .exe, .ps1, .bat или ярлык | «Автозагрузка», Планировщик, `HKCU\…\Run` + флаг вкл/выкл как в Диспетчере задач |
-| 03 Сеть 接続 | VPN (Hiddify): состояние, открыть Hiddify, окно серверов | `vpn.ps1` |
-| 03 zapret 迂回 | **переключатель вкл/выкл** (выкл: служба остановлена и не запускается с Windows); **подбор стратегии автоматически**, стратегия вручную; версия, проверка и обновление; автоматика: обновлять сам, подбирать стратегию сам | `zapret.ps1`, служба `zapret`, задача «Ryoku zapret» (UAC) |
+| 03 Сеть 接続 | VPN (Hiddify): состояние, открыть Hiddify, окно серверов | `modules\vpn\vpn.ps1` |
+| 03 zapret 迂回 | **переключатель вкл/выкл** (выкл: служба остановлена и не запускается с Windows); **подбор стратегии автоматически**, стратегия вручную; версия, проверка и обновление; автоматика: обновлять сам, подбирать стратегию сам | `modules\zapret\zapret.ps1`, служба `zapret`, задача «Ryoku zapret» (UAC) |
 | 04 Игры 遊戯 | `games.txt`, пересканирование | `games.txt` |
 | 04 Проводник 探索 | тема Windhawk: записать / сбросить | Windhawk (UAC) |
 
 `settings.json` хранит только то, что отличается от [lib/settings-defaults.json](lib/settings-defaults.json).
 Шаблоны берут значения как `{{settings.wm.gapInner}}`, `{{settings.bar.height}}` — их можно использовать и в своих.
-Применение идёт в фоне (лог — `cache\settings-apply.log`, кнопка LOG вверху), ошибки окна — `cache\settings-errors.log`.
+Применение идёт в фоне (лог — `%LOCALAPPDATA%\Ryoku\settings-apply.log`, кнопка LOG вверху), ошибки окна — `%LOCALAPPDATA%\Ryoku\settings-errors.log`.
 
-**Из чего сделано.** C# / WPF под **.NET Framework 4.8** — он входит в Windows 10/11, поэтому exe (~180 КБ) работает на чистой
+**Из чего сделано.** C# / WPF под **.NET Framework 4.8** — он входит в Windows 10/11, поэтому exe (~190 КБ) работает на чистой
 системе без установки чего-либо. Открывается меньше чем за секунду: реестр, задачи Планировщика, службы и автозапуск
 читаются напрямую (параллельно с загрузкой окна), сведения о машине и мониторах — в фоне. Тяжёлую работу делают те же
-скрипты, что и установщик: `ryomat.ps1`, `install.ps1 -Only`, `zapret.ps1` — окно запускает их в фоне.
+скрипты, что и установщик: `ryomat.ps1`, `install.ps1 -Only`, `modules\zapret\zapret.ps1` — окно запускает их в фоне.
 Исходники — [src/RyokuSettings](src/RyokuSettings), сборка — `.\build.ps1` (нужен .NET SDK, только на той машине, где собираешь:
-`winget install Microsoft.DotNet.SDK.10`). `RYOKU_TRACE=1` пишет время запуска по шагам в `cache\settings-trace.log`.
+`winget install Microsoft.DotNet.SDK.10`). `RYOKU_TRACE=1` пишет время запуска по шагам в `%LOCALAPPDATA%\Ryoku\settings-trace.log`.
 
 ## zapret — подбор стратегии и обновления
 
-[zapret.ps1](zapret.ps1) — то же, что кнопки на странице **zapret** в Ryoku Settings. Что меняет службу,
+[modules/zapret/zapret.ps1](modules/zapret/zapret.ps1) — то же, что кнопки на странице **zapret** в Ryoku Settings. Что меняет службу,
 само спрашивает права администратора.
 
 ```powershell
-.\zapret.ps1 tune                       # подобрать стратегию и поставить её службой
-.\zapret.ps1 update                     # поставить новую версию Flowseal, если вышла
-.\zapret.ps1 check                      # только узнать последнюю версию (без UAC)
-.\zapret.ps1 schedule -Update -Strategy # автоматика; без флагов — выключить
-.\zapret.ps1 off                        # выключить: остановить и не запускать с Windows
-.\zapret.ps1 on                         # включить обратно
-.\zapret.ps1 status
+.\modules\zapret\zapret.ps1 tune                       # подобрать стратегию и поставить её службой
+.\modules\zapret\zapret.ps1 update                     # поставить новую версию Flowseal, если вышла
+.\modules\zapret\zapret.ps1 check                      # только узнать последнюю версию (без UAC)
+.\modules\zapret\zapret.ps1 schedule -Update -Strategy # автоматика; без флагов — выключить
+.\modules\zapret\zapret.ps1 off                        # выключить: остановить и не запускать с Windows
+.\modules\zapret\zapret.ps1 on                         # включить обратно
+.\modules\zapret\zapret.ps1 status
 ```
 
 - **Вкл/выкл**: переключатель в строке «zapret» в Ryoku Settings, виджет на баре или `on` / `off`. Выключенный zapret
   остаётся выключенным: обновление, подбор, смена стратегии и повторный `install.ps1` его не включают, только переключатель.
 - **Бар**: `● ZAPRET`, когда работает, `○ ZAPRET`, когда выключен; клик — включить/выключить (UAC), правый клик —
-  страница zapret, средний — имя стратегии. Состояние читает [lib/zapret-bar.vbs](lib/zapret-bar.vbs) раз в 3 с,
+  страница zapret, средний — имя стратегии. Состояние читает [modules/zapret/zapret-bar.vbs](modules/zapret/zapret-bar.vbs) раз в 3 с,
   без прав администратора. Виден, когда служба zapret создана; выключается в Ryoku Settings → Бар → zapret.
 
 - **Подбор**: останавливает службу, проверяет сайты без zapret, затем по очереди запускает `winws` с каждой
@@ -162,11 +162,12 @@ Vanguard (античит LoL/Valorant) иногда не стартует, по�
 - **Обновление**: скачивает последний релиз, переносит свои `lists\*-user.txt`, флаги `utils\*.enabled`
   (игровой фильтр) и режим ipset, подменяет папку целиком (старые стратегии не остаются) и пересоздаёт службу
   с той же стратегией. Её нет в новом релизе — подбирает заново. Сбой — возвращает старую версию.
-- **Автоматика**: задача «Ryoku zapret» (от SYSTEM, через 2 мин после входа и раз в день в 13:00, только при сети).
+- **Автоматика**: задача «Ryoku zapret» (от SYSTEM, через 2 мин после входа и раз в день в 13:00, только при сети;
+  скрипты для SYSTEM-задачи копируются в `C:\Program Files\Ryoku\`, доступный на запись только администратору).
   `-Update` — ставит новую версию; `-Strategy` — проверяет текущую стратегию на работающей службе (без остановки)
   и подбирает новую, только если она стала проходить меньше проверок, чем при подборе. Выключенную
   или остановленную вручную службу (`sc stop zapret`) не трогает.
-- Ход и результат — `cache\zapret\state.json` (страница zapret показывает его), лог — `cache\zapret\zapret.log`.
+- Ход и результат — `%LOCALAPPDATA%\Ryoku\zapret\state.json` (страница zapret показывает его), лог — `%LOCALAPPDATA%\Ryoku\zapret\zapret.log`.
 
 ## Ryoku Agent — двойной пробел и тихая панель задач
 
@@ -187,19 +188,19 @@ Vanguard (античит LoL/Valorant) иногда не стартует, по�
 . .\lib\autostart.ps1; Stop-RyokuAgent      # остановить (панель задач возвращается); -Unregister - убрать задачу
 ```
 
-Лог — `cache\agent.log`.
+Лог — `%LOCALAPPDATA%\Ryoku\agent.log`.
 
 ## Ryoku VPN — виджет для Hiddify
 
-[vpn.ps1](vpn.ps1) — продолжение [Hiddify](https://github.com/hiddify/hiddify-app), а не свой клиент: подключение,
+[modules/vpn/vpn.ps1](modules/vpn/vpn.ps1) — продолжение [Hiddify](https://github.com/hiddify/hiddify-app), а не свой клиент: подключение,
 подписки, TUN / системный прокси, маршруты и распределение по серверам делает Hiddify. Ryoku только показывает его
 состояние на баре и даёт мини-окно с серверами. Своих ядер, прокси и TUN больше нет.
 
 ```powershell
-.\vpn.ps1 install     # один раз (уже делает install.ps1): агент при входе, без UAC; заодно убирает старый Ryoku Xray
-.\vpn.ps1             # мини-окно (или клик по виджету)
-.\vpn.ps1 open        # сам Hiddify; ещё ping, exit, status
-.\vpn.ps1 uninstall   # убрать агента
+.\modules\vpn\vpn.ps1 install     # один раз (уже делает install.ps1): агент при входе, без UAC; заодно убирает старый Ryoku Xray
+.\modules\vpn\vpn.ps1             # мини-окно (или клик по виджету)
+.\modules\vpn\vpn.ps1 open        # сам Hiddify; ещё ping, exit, status
+.\modules\vpn\vpn.ps1 uninstall   # убрать агента
 ```
 
 - **Бар**: `● TUN` / `● PROXY`, когда Hiddify подключён, `○ VPN`, когда нет; клик — мини-окно, правый клик — Hiddify,
@@ -207,28 +208,28 @@ Vanguard (античит LoL/Valorant) иногда не стартует, по�
 - **Окно**: серверы активного профиля Hiddify (клик — переключиться, Hiddify делает это на лету, «Авто · мин. пинг»
   и «Баланс» — его же группы), «ПИНГ» — URL-тест всех, кнопка «Открыть Hiddify». Esc или клик мимо — закрыть.
 - Как это работает: агент (задача «Ryoku VPN», обычные права) раз в 2 с читает Clash API Hiddify. Адрес и секрет берёт
-  из `%APPDATA%\Hiddify\hiddify\data\current-config.json` (Hiddify пишет его при каждом подключении).
-  Состояние для бара и журнал — `cache\vpn`.
+  из `%APPDATA%\Hiddify\hiddify\data\current-config.json` (или `%ProgramData%\Hiddify\AdminBgService\core\work\data\current-config.json` в TUN-режиме).
+  Состояние для бара и журнал — `%LOCALAPPDATA%\Ryoku\vpn`.
 
 ## qBittorrent — торренты в Docker
 
-[qbit.ps1](qbit.ps1) поднимает qBittorrent (образ `lscr.io/linuxserver/qbittorrent`) через `docker compose`.
-Шаблон — [qbit/docker-compose.yml](qbit/docker-compose.yml). `install` копирует его в
+[modules/qbit/qbit.ps1](modules/qbit/qbit.ps1) поднимает qBittorrent (образ `lscr.io/linuxserver/qbittorrent`) через `docker compose`.
+Шаблон — [modules/qbit/docker-compose.yml](modules/qbit/docker-compose.yml). `install` копирует его в
 `%USERPROFILE%\Project\downlader\qbit`, а загрузки сохраняются в `D:\downloded` (в контейнере это `/downloads`).
 Настройки и список торрентов лежат рядом с compose, в `config\`.
 
 ```powershell
-.\qbit.ps1 up         # запустить: сначала Docker Desktop, если он не запущен, потом docker compose up -d
-.\qbit.ps1 open       # веб-интерфейс http://localhost:8080 (логин admin)
-.\qbit.ps1 password   # временный пароль из лога, пока ты не задашь свой (Tools → Options → Web UI)
-.\qbit.ps1 down       # остановить; ещё status, restart, update (новый образ), logs, install
+.\modules\qbit\qbit.ps1 up         # запустить: сначала Docker Desktop, если он не запущен, потом docker compose up -d
+.\modules\qbit\qbit.ps1 open       # веб-интерфейс http://localhost:8080 (логин admin)
+.\modules\qbit\qbit.ps1 password   # временный пароль из лога, пока ты не задашь свой (Tools → Options → Web UI)
+.\modules\qbit\qbit.ps1 down       # остановить; ещё status, restart, update (новый образ), logs, install
 ```
 
 - Docker Desktop ставит `install.ps1` (ключ `docker`). Перед ним включается WSL 2, после этого нужна одна
-  перезагрузка, потом `.\qbit.ps1 up`. На чистой системе: `.\install.ps1 -Only docker,qbit`.
+  перезагрузка, потом `.\modules\qbit\qbit.ps1 up`. На чистой системе: `.\install.ps1 -Only docker,qbit`.
 - Контейнер с `restart: unless-stopped` сам поднимается вместе с Docker Desktop. Чтобы торренты качались сразу
   после входа в Windows, включи в Docker Desktop: Settings → General → *Start Docker Desktop when you sign in*.
-- Свою копию compose в папке проекта `install` не перезаписывает. Вернуть шаблон Ryoku: `.\qbit.ps1 install -Force`
+- Свою копию compose в папке проекта `install` не перезаписывает. Вернуть шаблон Ryoku: `.\modules\qbit\qbit.ps1 install -Force`
   (старая копия сохранится как `.bak`). Другие папки: `-Dir <папка проекта> -Downloads <папка загрузок>`
   (путь загрузок поменяй и в самом compose).
 
@@ -256,7 +257,7 @@ Vanguard (античит LoL/Valorant) иногда не стартует, по�
 .\ryomat.ps1 restore-system                                           # вернуть исходный акцент Windows
 ```
 
-Схема сохраняется в `cache\colors.json` (как `~/.cache/ryoku/colors.json` у Ryoku).
+Схема сохраняется в `%LOCALAPPDATA%\Ryoku\colors.json` (как `~/.cache/ryoku/colors.json` у Ryoku).
 
 **Свои шаблоны.** Добавь запись в `ryomat.json` → `templates` (`input`, `output`, по желанию `post` и `requires`).
 Синтаксис как у matugen:
@@ -271,7 +272,7 @@ Vanguard (античит LoL/Valorant) иногда не стартует, по�
 | `{{palettes.primary.40.hex}}` | тон 40 палитры primary (любой тон 0–100) |
 | `{{sun}}`, `{{inkFaint_ansi}}`, `{{paper_rgb}}` | короткие токены Ryoku |
 
-Готовый [cache/colors.css](cache/colors.css) с CSS-переменными можно подключать куда угодно
+Готовый `%LOCALAPPDATA%\Ryoku\colors.css` с CSS-переменными можно подключать куда угодно
 (Firefox userChrome, Vencord, Obsidian, Stylus).
 
 Обои из Ryoku лежат в `ryoku/assets/wallpapers` в их репозитории (часть — чужие арты с wallhaven,
@@ -281,14 +282,14 @@ Vanguard (античит LoL/Valorant) иногда не стартует, по�
 
 - **Акцент Windows** = `sun` из обоев. Пишется в реестр (HKCU) и рассылается `WM_SETTINGCHANGE`, поэтому
   Пуск, таскбар, Параметры, переключатели, PowerToys Run и выделение в проводнике меняются сразу, без перезахода.
-  Исходный акцент сохранён в `cache\system-backup.json`, возврат — `.\ryomat.ps1 restore-system`.
+  Исходный акцент сохранён в `%LOCALAPPDATA%\Ryoku\system-backup.json`, возврат — `.\ryomat.ps1 restore-system`.
 - **Command Palette** (PowerToys) переключена на «цвет акцента Windows», так что следует за обоями сама.
   Хочешь обои фоном палитры — в `ryomat.json` поставь `"cmdpal": "image"`.
 - **Заголовки окон в цвет акцента** — `"accentOnTitleBars": true` в `ryomat.json` (по умолчанию выключено:
   у Ryoku акцент только на рамке и печати).
 - **Проводник** — тема Ryoku для Windhawk-мода «Windows 11 File Explorer Styler»
   ([templates/windhawk-explorer-styler.json](templates/windhawk-explorer-styler.json), готовая — в
-  `cache\windhawk-explorer-styler.json`): чёрная «бумага» с размытием на вкладках, адресной строке и панели команд,
+  `%LOCALAPPDATA%\Ryoku\windhawk-explorer-styler.json`): чёрная «бумага» с размытием на вкладках, адресной строке и панели команд,
   волосяные рамки, адресная строка и поиск как «клавиши», линия акцента под поиском, Space Grotesk во вкладках.
   Акцент берётся из `{ThemeResource SystemAccentColor}`, поэтому проводник меняет цвет вместе с обоями сам.
   Установка (один раз): Windhawk → «Обзор» → *File Explorer Styler* → «Установить» → «Принять риск и установить»,
@@ -334,7 +335,7 @@ gif смотрит несколько кадров) и перекрашивае�
 тоже отслеживается: закрыл WE — палитра пересчиталась по обоям Windows.
 
 Фоновые помощники («Ryoku Wallpaper» и «Ryoku Game Mode») живут в **Планировщике заданий**: стартуют при входе,
-без окна, и перезапускаются сами, если упадут. Лог слежения — `cache\wallpaper-engine.log`.
+без окна, и перезапускаются сами, если упадут. Лог слежения — `%LOCALAPPDATA%\Ryoku\wallpaper-engine.log`.
 
 Ограничения: если на мониторе стоит **плейлист**, WE не записывает, какая обоина идёт сейчас,
 поэтому палитра берётся с первой обоины плейлиста. Web-обои без превью палитру не меняют.
@@ -346,14 +347,14 @@ gif смотрит несколько кадров) и перекрашивае�
 - по [games.txt](games.txt): LoL, клиент Riot, Valorant, TFT, лаунчеры — сюда же дописывай свои;
 - по классу окна движка (Unreal, Unity, SDL, Source, GLFW, Riot) — ловит игры, которых нет в списке.
 
-**Игровой режим** ([game-mode.ps1](game-mode.ps1)): пока игра на переднем плане, все хоткеи
+**Игровой режим** ([modules/game-mode/game-mode.ps1](modules/game-mode/game-mode.ps1)): пока игра на переднем плане, все хоткеи
 GlazeWM на паузе. В LoL Alt+Q/W/E/R — это self-cast, без паузы GlazeWM перехватывал бы их.
 Свернул игру — хоткеи вернулись. Вручную: Alt+Shift+P.
 
 ```powershell
-.\apply.ps1                        # после правки games.txt или установки новых игр
-.\game-mode.ps1 -Autostart         # (уже включено install.ps1)
-.\game-mode.ps1 -RemoveAutostart
+.\apply.ps1                                     # после правки games.txt или установки новых игр
+.\modules\game-mode\game-mode.ps1 -Autostart    # (уже включено install.ps1)
+.\modules\game-mode\game-mode.ps1 -RemoveAutostart
 ```
 
 Если какой-то не-игре досталось по ошибке, добавь в games.txt строку `!ИмяПроцесса`.
@@ -379,16 +380,19 @@ GlazeWM на паузе. В LoL Alt+Q/W/E/R — это self-cast, без пау�
 
 Папка — git-репозиторий. В нём только исходники и то, что нужно для установки на чистую Windows:
 готовые `RyokuSettings.exe` и `RyokuAgent.exe` лежат в корне и коммитятся (.NET SDK на целевой машине не нужен).
-Не коммитятся: `cache\` (логи, бэкапы, палитра, состояние VPN/zapret), `games.detected.txt` (его пишет ryomat)
-и `src\*\bin`, `src\*\obj`.
+Всё состояние конкретной машины (логи, бэкапы, палитра, `games.detected.txt`, состояние VPN и zapret) живёт вне репозитория —
+в `%LOCALAPPDATA%\Ryoku` ([lib/state.ps1](lib/state.ps1), переопределяется через `$env:RYOKU_STATE`; старый `cache\` переносится сам).
 
+- `modules\` — опциональные модули со своими скриптами и шаблонами (`game-mode`, `qbit`, `vpn`, `zapret`).
+- `lib\packages.json` — единый каталог программ для `install.ps1` и страницы «Программы» в `RyokuSettings.exe`.
+- `extras\` — то, что к райсу не относится (Sunshine + виртуальный дисплей, тест мыши), см. [extras/README.md](extras/README.md).
 - C# поменял — `.\build.ps1` (нужен .NET SDK: `winget install Microsoft.DotNet.SDK.10`), потом закоммить и исходники, и exe.
 - Файлы хранятся байт в байт (`.gitattributes`: `* -text`): у `.ps1` с кириллицей должен остаться BOM, иначе
   Windows PowerShell 5.1 читает их неправильно.
-- `extras\` — то, что к райсу не относится (Sunshine + виртуальный дисплей, тест мыши), см. [extras/README.md](extras/README.md).
 
 ## Куда пишутся файлы
 
+- `%LOCALAPPDATA%\Ryoku\` — состояние этой машины (логи, бэкапы, `colors.json`, `colors.css`, `games.detected.txt`, `vpn\`, `zapret\`)
 - `~\.glzr\glazewm\config.yaml`
 - `~\.config\yasb\config.yaml`, `styles.css`
 - `~\.config\starship.toml`, `~\.config\fastfetch\config.jsonc`
@@ -398,7 +402,7 @@ GlazeWM на паузе. В LoL Alt+Q/W/E/R — это self-cast, без пау�
 - блок `# >>> ryoku >>>` в профилях PowerShell
 - `%USERPROFILE%\Project\downlader\qbit\docker-compose.yml` (+ `config\`), загрузки — `D:\downloded`
 
-Старые конфиги сохраняются рядом как `*.bak-<дата>`. Править нужно `templates\`, затем `.\ryomat.ps1`
+Старые конфиги сохраняются рядом как `*.bak-<дата>` (хранятся 3 последних). Править нужно `templates\`, затем `.\ryomat.ps1`
 (или `.\apply.ps1` — короткий вызов того же самого).
 
 ## Если что-то не так

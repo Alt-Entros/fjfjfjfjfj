@@ -94,12 +94,12 @@ namespace Ryoku.Settings
                 JobProgress = false; LastProgress = null;
                 var code = Job.ExitCode;
                 Job.Dispose(); Job = null;
-                LastError = code != 0 ? "Ошибка при применении · см. cache\\settings-apply.log" : null;
+                LastError = code != 0 ? "Ошибка при применении · см. " + R.C("settings-apply.log") : null;
                 CompleteApply();
             };
         }
 
-        /// runs PowerShell lines in a hidden Windows PowerShell 5.1 (ryomat needs it), logs to cache\settings-apply.log
+        /// runs PowerShell lines in a hidden Windows PowerShell 5.1 (ryomat needs it), logs to <state>\settings-apply.log
         void StartBackground(IEnumerable<string> lines, string what)
         {
             if (Job != null) { SetStatus("Подожди, ещё применяю", "Sun"); return; }
@@ -233,7 +233,7 @@ namespace Ryoku.Settings
             if (pending.Contains("auto.wallpaper"))
                 lines.Add($"& {Sys.Q(R.P("wallpaper-engine.ps1"))} {(V.Bool(Draft["auto.wallpaper"]) ? "-Autostart" : "-RemoveAutostart")}");
             if (pending.Contains("auto.gamemode"))
-                lines.Add($"& {Sys.Q(R.P("game-mode.ps1"))} {(V.Bool(Draft["auto.gamemode"]) ? "-Autostart" : "-RemoveAutostart")}");
+                lines.Add($"& {Sys.Q(R.M("game-mode", "game-mode.ps1"))} {(V.Bool(Draft["auto.gamemode"]) ? "-Autostart" : "-RemoveAutostart")}");
             // Ryoku Agent re-reads settings.json by itself; just make sure it runs when one of its features is on
             if (pending.Any(k => k.StartsWith("agent.")) && (V.Bool(Draft["agent.doubleSpace"]) || V.Bool(Draft["agent.quietTaskbar"])) && !Sys.ProcessRunning("RyokuAgent"))
                 lines.Add($". {Sys.Q(R.P("lib", "autostart.ps1"))}; Start-RyokuAgent");
@@ -272,7 +272,7 @@ namespace Ryoku.Settings
             if (pending.Contains("zapret.autoUpdate") || pending.Contains("zapret.autoStrategy"))
             {
                 var flags = (V.Bool(Draft["zapret.autoUpdate"]) ? " -Update" : "") + (V.Bool(Draft["zapret.autoStrategy"]) ? " -Strategy" : "");
-                lines.Add($"& {Sys.Q(R.P("zapret.ps1"))} schedule{flags} -Dir {Sys.Q(Zapret.Dir)}");
+                lines.Add($"& {Sys.Q(R.M("zapret", "zapret.ps1"))} schedule{flags} -Dir {Sys.Q(Zapret.Dir)}");
                 lines.Add("if ($LASTEXITCODE) { $failed = $true }");
             }
 

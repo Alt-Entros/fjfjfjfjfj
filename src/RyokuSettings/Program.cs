@@ -42,10 +42,10 @@ namespace Ryoku.Settings
         static int Main(string[] args)
         {
             var opt = Options.Parse(args);
-            Directory.CreateDirectory(R.Cache);
+            Directory.CreateDirectory(R.State);
             MainWindow.Trace("main");
             // multicore JIT: the methods the last start needed are compiled in the background on the next one
-            try { System.Runtime.ProfileOptimization.SetProfileRoot(R.Cache); System.Runtime.ProfileOptimization.StartProfile("settings-startup.jit"); } catch { }
+            try { System.Runtime.ProfileOptimization.SetProfileRoot(R.State); System.Runtime.ProfileOptimization.StartProfile("settings-startup.jit"); } catch { }
 
             // one window only (same name as the PowerShell window used): a second Alt+, brings the first one forward
             Mutex mutex = null;

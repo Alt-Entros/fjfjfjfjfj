@@ -16,13 +16,12 @@ namespace Ryoku.Agent
         public static volatile HashSet<string> Games = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         static string _stamp = "";
 
-        static string[] Files => new[] { R.P("settings.json"), R.P("lib", "settings-defaults.json"), R.P("games.txt"), R.P("games.detected.txt") };
+        static string[] Files => new[] { R.P("settings.json"), R.P("lib", "settings-defaults.json"), R.P("games.txt"), R.C("games.detected.txt") };
 
         public static bool ReloadIfChanged()
         {
             var stamp = string.Join("|", Files.Select(f => { try { return File.Exists(f) ? File.GetLastWriteTimeUtc(f).Ticks.ToString() : "-"; } catch { return "?"; } }));
             if (stamp == _stamp) return false;
-            _stamp = stamp;
             try
             {
                 var s = Store.Load();
@@ -32,13 +31,14 @@ namespace Ryoku.Agent
                 var games = new List<string>();
                 if (File.Exists(R.P("games.txt")))
                     games.AddRange(File.ReadAllLines(R.P("games.txt"), Encoding.UTF8).Where(l => !l.TrimStart().StartsWith("!")));
-                if (File.Exists(R.P("games.detected.txt")))
-                    games.AddRange(File.ReadAllLines(R.P("games.detected.txt"), Encoding.UTF8).Where(l => l.StartsWith("p:")).Select(l => l.Substring(2)));
+                if (File.Exists(R.C("games.detected.txt")))
+                    games.AddRange(File.ReadAllLines(R.C("games.detected.txt"), Encoding.UTF8).Where(l => l.StartsWith("p:")).Select(l => l.Substring(2)));
                 Games = Names(games);
+                _stamp = stamp;
                 Log.Write($"config: doubleSpace={DoubleSpace} quietTaskbar={QuietTaskbar} exclude={Exclude.Count} games={Games.Count}");
+                return true;
             }
-            catch (Exception ex) { Log.Write("config: " + ex.Message); }
-            return true;
+            catch (Exception ex) { Log.Write("config: " + ex.Message); return false; }
         }
 
         /// one process name per line, ".exe" optional, "#" comments

@@ -48,12 +48,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
-$StatePath = Join-Path $Root '.wallpaper-engine-state'
+. (Join-Path $Root 'lib\state.ps1')
+$State = Get-RyokuStateDir
+$StatePath = Join-Path $State '.wallpaper-engine-state'
 $WEAppId = '431960'
 $RunKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $RunName = 'RyokuWallpaperEngine'
 
-$LogPath = Join-Path $Root 'cache\wallpaper-engine.log'
+$LogPath = Join-Path $State 'wallpaper-engine.log'
 function Write-Log([string]$msg, [string]$color = 'Gray') {
     $line = "[{0:yyyy-MM-dd HH:mm:ss}] {1}" -f (Get-Date), $msg
     Write-Host $line -ForegroundColor $color
@@ -240,7 +242,7 @@ function Invoke-WindowsPalette($w, [switch]$Always) {
     if (Test-Path -LiteralPath $StatePath) { $last = (Get-Content -LiteralPath $StatePath -Raw).Trim() }
     if (-not $Always -and $last -eq $w.Key) { Write-Log "Already themed for desktop '$($w.Title)'." 'DarkGray'; return }
     # copy first: Windows may rewrite the file while we read it
-    $copy = Join-Path $Root 'cache\desktop-wallpaper.img'
+    $copy = Join-Path $State 'desktop-wallpaper.img'
     New-Item -ItemType Directory -Force (Split-Path $copy) | Out-Null
     Copy-Item -LiteralPath $w.Image -Destination $copy -Force
     Write-Log "Desktop wallpaper  $($w.Path)" 'Red'

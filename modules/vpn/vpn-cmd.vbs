@@ -4,8 +4,13 @@
 ' runs), otherwise vpn.ps1 agent directly (a second agent just exits).
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
-root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
-dir = root & "\cache\vpn"
+here = fso.GetParentFolderName(WScript.ScriptFullName)                      ' modules\vpn
+root = fso.GetParentFolderName(fso.GetParentFolderName(here))              ' the rice
+' this PC's state folder, the same rule as lib\state.ps1: %RYOKU_STATE%, else %LOCALAPPDATA%\Ryoku
+state = sh.ExpandEnvironmentStrings("%RYOKU_STATE%")
+If state = "%RYOKU_STATE%" Or state = "" Then state = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\Ryoku"
+If Not fso.FolderExists(state) Then fso.CreateFolder state
+dir = state & "\vpn"
 If Not fso.FolderExists(dir) Then fso.CreateFolder dir
 If WScript.Arguments.Count > 0 Then
     Set f = fso.CreateTextFile(dir & "\cmd", True)
@@ -13,5 +18,5 @@ If WScript.Arguments.Count > 0 Then
     f.Close
 End If
 If sh.Run("schtasks.exe /run /tn ""Ryoku VPN""", 0, True) <> 0 Then
-    sh.Run "wscript.exe """ & root & "\lib\run-hidden.vbs"" """ & root & "\vpn.ps1"" agent", 0, False
+    sh.Run "wscript.exe """ & root & "\lib\run-hidden.vbs"" """ & here & "\vpn.ps1"" agent", 0, False
 End If

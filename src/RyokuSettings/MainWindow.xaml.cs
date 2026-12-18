@@ -43,7 +43,7 @@ namespace Ryoku.Settings
         Button BtnDiff, BtnReset, BtnRevert, BtnSave;
         readonly Dictionary<string, RadioButton> RailButtons = new Dictionary<string, RadioButton>();
 
-        /// RYOKU_TRACE=1: startup timings to cache\settings-trace.log
+        /// RYOKU_TRACE=1: startup timings to <state>\settings-trace.log
         static readonly bool TraceOn = Environment.GetEnvironmentVariable("RYOKU_TRACE") == "1";
         internal static void Trace(string what)
         {

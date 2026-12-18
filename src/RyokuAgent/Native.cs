@@ -17,6 +17,7 @@ namespace Ryoku.Agent
         /// (on-screen keyboard, remote tools) counts like typed keys
         public static readonly IntPtr Mark = (IntPtr)0x52594F4B;
         public const int SW_HIDE = 0, SW_SHOWNA = 8;
+        public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 
         public delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
         public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
@@ -44,6 +45,9 @@ namespace Ryoku.Agent
         [DllImport("user32.dll")] public static extern bool UnhookWindowsHookEx(IntPtr hhk);
         [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
+        [DllImport("kernel32.dll", SetLastError = true)] public static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] public static extern bool QueryFullProcessImageName(IntPtr hProc, uint flags, StringBuilder buf, ref int size);
+        [DllImport("kernel32.dll", SetLastError = true)] public static extern bool CloseHandle(IntPtr h);
         [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vk);
         [DllImport("user32.dll")] public static extern uint SendInput(uint n, INPUT[] inputs, int size);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -65,6 +69,19 @@ namespace Ryoku.Agent
         [DllImport("shell32.dll")] public static extern uint SHAppBarMessage(uint msg, ref APPBARDATA data);
 
         public static string ClassOf(IntPtr h) { var sb = new StringBuilder(256); GetClassName(h, sb, sb.Capacity); return sb.ToString(); }
+        /// O(1) process image name without enumerating all processes (safe inside WH_KEYBOARD_LL, works for elevated processes too)
+        public static string ProcessName(uint pid)
+        {
+            var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (h == IntPtr.Zero) return "";
+            try
+            {
+                var sb = new StringBuilder(512);
+                int len = sb.Capacity;
+                return QueryFullProcessImageName(h, 0, sb, ref len) ? System.IO.Path.GetFileNameWithoutExtension(sb.ToString(0, len)) : "";
+            }
+            finally { CloseHandle(h); }
+        }
         public static bool Down(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
         public static RECT MonitorRect(IntPtr mon) { var mi = new MONITORINFO { cbSize = Marshal.SizeOf(typeof(MONITORINFO)) }; GetMonitorInfo(mon, ref mi); return mi.rcMonitor; }
     }

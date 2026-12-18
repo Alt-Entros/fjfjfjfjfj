@@ -3,17 +3,17 @@
   Ryoku qBittorrent - qBittorrent in Docker (docker compose), downloads to D:\downloded.
 
 .DESCRIPTION
-  .\qbit.ps1 install     copy qbit\docker-compose.yml to the project folder, create the download folder (no admin)
-  .\qbit.ps1 up          start it: Docker Desktop first if it is not running, then docker compose up -d
-  .\qbit.ps1 down        stop and remove the container (settings and downloads stay)
-  .\qbit.ps1 restart     down + up
-  .\qbit.ps1 update      pull the newest image and recreate the container
-  .\qbit.ps1 status      container state and the web UI address
-  .\qbit.ps1 open        web UI in the browser (http://localhost:8080)
-  .\qbit.ps1 password    the temporary admin password from the log (until you set your own in the web UI)
-  .\qbit.ps1 logs        last lines of the container log
+  .\modules\qbit\qbit.ps1 install     copy modules\qbit\docker-compose.yml to the project folder, create the download folder (no admin)
+  .\modules\qbit\qbit.ps1 up          start it: Docker Desktop first if it is not running, then docker compose up -d
+  .\modules\qbit\qbit.ps1 down        stop and remove the container (settings and downloads stay)
+  .\modules\qbit\qbit.ps1 restart     down + up
+  .\modules\qbit\qbit.ps1 update      pull the newest image and recreate the container
+  .\modules\qbit\qbit.ps1 status      container state and the web UI address
+  .\modules\qbit\qbit.ps1 open        web UI in the browser (http://localhost:8080)
+  .\modules\qbit\qbit.ps1 password    the temporary admin password from the log (until you set your own in the web UI)
+  .\modules\qbit\qbit.ps1 logs        last lines of the container log
 
-  The template is ryoku-win\qbit\docker-compose.yml. install copies it to -Dir and never overwrites a copy you
+  The template is ryoku-win\modules\qbit\docker-compose.yml. install copies it to -Dir and never overwrites a copy you
   have edited (pass -Force for that). Settings and the torrent list live in -Dir\config.
   Docker Desktop itself comes from install.ps1 (key "docker"; it also turns on WSL, which needs one reboot).
 #>
@@ -27,8 +27,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Root = $PSScriptRoot
-$Template = Join-Path $Root 'qbit\docker-compose.yml'
+$Template = Join-Path $PSScriptRoot 'docker-compose.yml'
 $Compose = Join-Path $Dir 'docker-compose.yml'
 $WebUi = 'http://localhost:8080'
 $DockerDesktop = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
@@ -110,9 +109,9 @@ function Get-QbitPassword {
 
 function Show-Status {
     if (-not (Get-Docker)) { Write-Warn 'Docker is not installed'; return }
-    if (-not (Test-Engine)) { Write-Warn 'Docker engine is not running (.\qbit.ps1 up starts it)'; return }
+    if (-not (Test-Engine)) { Write-Warn 'Docker engine is not running (.\modules\qbit\qbit.ps1 up starts it)'; return }
     $state = (Invoke-Docker inspect -f '{{.State.Status}}' qbittorrent 2>$null | Out-String).Trim()
-    if (-not $state -or $script:DockerExit) { Write-Warn 'qbittorrent container does not exist (.\qbit.ps1 up)'; return }
+    if (-not $state -or $script:DockerExit) { Write-Warn 'qbittorrent container does not exist (.\modules\qbit\qbit.ps1 up)'; return }
     Write-Host "  qbittorrent: $state" -ForegroundColor $(if ($state -eq 'running') { 'Green' } else { 'Yellow' })
     Write-Host "  web UI:      $WebUi   (user admin)"
     Write-Host "  downloads:   $Downloads"
@@ -143,10 +142,10 @@ switch ($Command) {
     'status'  { Show-Status }
     'open'    { Start-Process $WebUi }
     'password' {
-        if (-not (Test-Engine)) { throw 'Docker engine is not running (.\qbit.ps1 up)' }
+        if (-not (Test-Engine)) { throw 'Docker engine is not running (.\modules\qbit\qbit.ps1 up)' }
         $pw = Get-QbitPassword
         if ($pw) { Write-Host "temporary password: $pw   (user admin)" }
-        else { Write-Host 'no temporary password in the log: you have set your own (forgot it? delete config\qBittorrent\qBittorrent.conf''s WebUI\Password_PBKDF2 line and .\qbit.ps1 restart)' }
+        else { Write-Host 'no temporary password in the log: you have set your own (forgot it? delete config\qBittorrent\qBittorrent.conf''s WebUI\Password_PBKDF2 line and .\modules\qbit\qbit.ps1 restart)' }
     }
     'logs'    { Invoke-Docker logs --tail 60 qbittorrent }
 }

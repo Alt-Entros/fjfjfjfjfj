@@ -13,7 +13,7 @@
   address bar/command bar) use "Segoe UI Variable" and mostly stay as they are.
   Icons (Segoe Fluent Icons / MDL2 / Symbol / Emoji) are left untouched.
 
-  Both registry keys are exported to cache\ before any change; -Revert imports them back.
+  Both registry keys are exported to %LOCALAPPDATA%\Ryoku before any change; -Revert imports them back.
   Sign out (or reboot) after either step.
 
 .EXAMPLE
@@ -23,11 +23,14 @@
 #>
 param(
     [switch]$Revert,
-    [string]$Font = 'Space Grotesk'
+    [string]$Font = 'Space Grotesk',
+    [string]$State   # the user's state folder (install.ps1 / Ryoku Settings hand it over: elevated runs may be another account)
 )
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
-$Backup = Join-Path $Root 'cache'
+if ($State) { $env:RYOKU_STATE = $State }
+. (Join-Path $Root 'lib\state.ps1')
+$Backup = Get-RyokuStateDir
 $SubsKey = 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\FontSubstitutes'
 $FontsKey = 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts'
 $SubsReg = Join-Path $Backup 'system-font-substitutes.reg'

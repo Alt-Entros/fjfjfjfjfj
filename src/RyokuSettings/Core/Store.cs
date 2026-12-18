@@ -6,14 +6,28 @@ using System.Linq;
 
 namespace Ryoku.Settings
 {
-    /// where the rice lives: the folder of the exe (or, while developing, the first parent with lib\settings-defaults.json)
+    /// where the rice lives: the folder of the exe (or, while developing, the first parent with lib\settings-defaults.json);
+    /// where this PC's state lives (logs, palette, VPN/zapret state): %RYOKU_STATE%, else %LOCALAPPDATA%\Ryoku (as lib\state.ps1)
     static class R
     {
         public static readonly string Root = FindRoot();
-        public static readonly string Cache = Path.Combine(Root, "cache");
+        public static readonly string State = FindState();
         public static readonly string Exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
         public static string P(params string[] parts) => Path.Combine(new[] { Root }.Concat(parts).ToArray());
-        public static string C(params string[] parts) => Path.Combine(new[] { Cache }.Concat(parts).ToArray());
+        /// a file in the state folder
+        public static string C(params string[] parts) => Path.Combine(new[] { State }.Concat(parts).ToArray());
+        /// a file of an optional module: modules\<name>\...
+        public static string M(params string[] parts) => Path.Combine(new[] { Root, "modules" }.Concat(parts).ToArray());
+
+        static string FindState()
+        {
+            var d = Environment.GetEnvironmentVariable("RYOKU_STATE");
+            if (string.IsNullOrEmpty(d)) d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ryoku");
+            try { Directory.CreateDirectory(d); } catch { }
+            // the PowerShell scripts started from here use the same folder
+            Environment.SetEnvironmentVariable("RYOKU_STATE", d);
+            return d;
+        }
 
         static string FindRoot()
         {
@@ -104,7 +118,7 @@ namespace Ryoku.Settings
                 }
                 node[parts[parts.Length - 1]] = kv.Value;
             }
-            File.WriteAllText(UserPath, root.Count > 0 ? Json.Write(root) : "{}", Json.Utf8NoBom);
+            Json.WriteTextAtomic(UserPath, root.Count > 0 ? Json.Write(root) : "{}", Json.Utf8NoBom);
         }
     }
 }

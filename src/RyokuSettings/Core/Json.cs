@@ -23,14 +23,19 @@ namespace Ryoku.Settings
 
         public static object ReadFile(string path)
         {
-            try
+            if (!File.Exists(path)) return null;
+            for (int i = 0; i < 3; i++)
             {
-                if (!File.Exists(path)) return null;
-                var t = File.ReadAllText(path, Encoding.UTF8);
-                if (string.IsNullOrWhiteSpace(t)) return null;
-                return Parse(t);
+                try
+                {
+                    var t = File.ReadAllText(path, Encoding.UTF8);
+                    if (string.IsNullOrWhiteSpace(t)) return null;
+                    return Parse(t);
+                }
+                catch (IOException) when (i < 2) { System.Threading.Thread.Sleep(30); }
+                catch { return null; }
             }
-            catch { return null; }
+            return null;
         }
 
         public static Dictionary<string, object> Obj(object o) => o as Dictionary<string, object>;
@@ -55,7 +60,24 @@ namespace Ryoku.Settings
 
         public static string Write(object o) { var sb = new StringBuilder(); WriteValue(sb, o, 0); return sb.ToString(); }
 
-        public static void WriteFile(string path, object o) => File.WriteAllText(path, Write(o), Utf8NoBom);
+        public static void WriteTextAtomic(string path, string text, Encoding enc = null)
+        {
+            var e = enc ?? Utf8NoBom;
+            var tmp = path + ".tmp";
+            File.WriteAllText(tmp, text, e);
+            try
+            {
+                if (File.Exists(path)) File.Replace(tmp, path, null);
+                else File.Move(tmp, path);
+            }
+            catch
+            {
+                File.WriteAllText(path, text, e);
+                try { File.Delete(tmp); } catch { }
+            }
+        }
+
+        public static void WriteFile(string path, object o) => WriteTextAtomic(path, Write(o), Utf8NoBom);
 
         static void WriteValue(StringBuilder sb, object o, int depth)
         {

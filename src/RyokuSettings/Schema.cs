@@ -145,8 +145,8 @@ namespace Ryoku.Settings
                         Desc = "Через FontSubstitutes. Нужны права администратора и перезаход. Части Windows 11 на Segoe UI Variable (Пуск, Параметры) не меняются.",
                         Buttons = new List<Btn>
                         {
-                            new Btn("Включить", () => StartElevated(R.P("system-font.ps1"), "", "Системный шрифт: выйди и зайди снова")),
-                            new Btn("Вернуть", () => StartElevated(R.P("system-font.ps1"), "-Revert", "Segoe UI вернётся после перезахода")),
+                            new Btn("Включить", () => StartElevated(R.P("system-font.ps1"), $"-State \"{R.State}\"", "Системный шрифт: выйди и зайди снова")),
+                            new Btn("Вернуть", () => StartElevated(R.P("system-font.ps1"), $"-Revert -State \"{R.State}\"", "Segoe UI вернётся после перезахода")),
                         }
                     }));
 

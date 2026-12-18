@@ -12,10 +12,10 @@
         apps   Google Chrome, Steam, Hiddify, MSI Afterburner, Discord, AyuGram, Docker Desktop (+ WSL 2),
                Riot Client + League of Legends, VC++ runtime
         zapret flowseal/zapret-discord-youtube -> C:\zapret, installed as the "zapret" service
-        qbit   qBittorrent in Docker: qbit\docker-compose.yml -> %USERPROFILE%\Project\downlader\qbit,
-               downloads to D:\downloded, started with qbit.ps1 up (after the WSL reboot on a fresh system)
+        qbit   qBittorrent in Docker: modules\qbit\docker-compose.yml -> %USERPROFILE%\Project\downlader\qbit,
+               downloads to D:\downloded, started with modules\qbit\qbit.ps1 up (after the WSL reboot on a fresh system)
    3. Fonts: Space Grotesk, Fraunces, SpaceMono Nerd Font, Noto Sans JP (kanji); per user, then for all users (UAC, YASB needs it).
-   4. System (HKCU, original values saved to cache\install-backup.json):
+   4. System (HKCU, original values saved to %LOCALAPPDATA%\Ryoku\install-backup.json):
         dark mode, transparency, auto-hide taskbar, Windows Terminal as the default console.
    5. PowerShell profiles: starship prompt (+ fastfetch greeting).
    6. NvLight config for Neovim, then ryomat renders every template.
@@ -33,7 +33,7 @@
                             LeagueOfLegends.RU (default), LeagueOfLegends.EUW, Valorant.EU, ...
 .PARAMETER ZapretDir        Where zapret goes (no spaces or Cyrillic). Default C:\zapret.
 .PARAMETER ZapretStrategy   Strategy file to run as a service: general (default), "general (ALT2)", ...
-                            "auto" = test every strategy and keep the best (zapret.ps1 tune, 2-3 min;
+                            "auto" = test every strategy and keep the best (modules\zapret\zapret.ps1 tune, 2-3 min;
                             general when none is picked). The USB first sign-in uses auto.
                             "none" = only download it, choose later in Ryoku Settings -> zapret.
 .PARAMETER NoFonts          Skip font download.
@@ -80,11 +80,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Root = $PSScriptRoot
-$Cache = Join-Path $Root 'cache'
-$SysBackup = Join-Path $Cache 'install-backup.json'
+# this PC's state (logs, backups): %LOCALAPPDATA%\Ryoku. The elevated half may run as another account:
+# it uses the folder its job file is in.
+if ($AdminPhase) { $env:RYOKU_STATE = Split-Path $AdminPhase }
+. (Join-Path $Root 'lib\state.ps1')
+$State = Get-RyokuStateDir
+$SysBackup = Join-Path $State 'install-backup.json'
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-New-Item -ItemType Directory -Force $Cache | Out-Null
 # "-Skip a,b" arrives as one string when the script is started with -File
 $Skip = @($Skip | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
 $Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
@@ -141,7 +144,7 @@ function New-TempDir([string]$Tag) {
 # start a program as the normal (non-elevated) user, even from an elevated shell
 function Start-AsUser([string]$Exe, [string]$Arguments) {
     if (-not (Test-Admin)) { Start-Process $Exe -ArgumentList $Arguments; return }
-    $cmd = Join-Path $Cache 'start-as-user.cmd'
+    $cmd = Join-Path $State 'start-as-user.cmd'
     [IO.File]::WriteAllText($cmd, "@start `"`" `"$Exe`" $Arguments`r`n", [Text.Encoding]::ASCII)
     Start-Process explorer.exe -ArgumentList "`"$cmd`""   # the shell runs it with the user's own token
 }
@@ -215,7 +218,7 @@ function Install-Winget {
 }
 
 # ======================================================================== zapret
-. (Join-Path $Root 'lib\zapret.ps1')   # Install-ZapretService, Test-ZapretFiles, ...
+. (Join-Path $Root 'modules\zapret\zapret-lib.ps1')   # Install-ZapretService, Test-ZapretFiles, ...
 
 # readable without admin, so a re-run does not ask for UAC just to find that nothing changed
 function Test-ZapretDone([string]$dir, [string]$strategy) {
@@ -228,7 +231,7 @@ function Test-ZapretDone([string]$dir, [string]$strategy) {
 function Install-Zapret([string]$dir, [string]$strategy) {
     if ($dir -match '\s' -or $dir -match '[^\x00-\x7F]') { throw "zapret path must have no spaces or Cyrillic: $dir" }
     if (Test-Path -LiteralPath (Join-Path $dir 'bin\winws.exe')) {
-        Write-Skip "zapret already in $dir (update: .\zapret.ps1 update, or Ryoku Settings -> zapret)"
+        Write-Skip "zapret already in $dir (update: .\modules\zapret\zapret.ps1 update, or Ryoku Settings -> zapret)"
     } else {
         $rel = Get-LatestRelease 'Flowseal/zapret-discord-youtube'
         $zip = $rel.assets | Where-Object { $_.name -like '*.zip' } | Select-Object -First 1
@@ -249,11 +252,11 @@ function Install-Zapret([string]$dir, [string]$strategy) {
     Test-ZapretFiles $dir
     if ($strategy -eq 'none') { $script:Notes.Add("zapret: pick a strategy in Ryoku Settings -> zapret (or $dir\service.bat -> Install Service)"); return }
     if ($strategy -eq 'auto') {   # test every strategy and keep the one that opens YouTube and Discord
-        & (Join-Path $Root 'zapret.ps1') tune -Dir $dir
+        & (Join-Path $Root 'modules\zapret\zapret.ps1') tune -Dir $dir
         $tuned = -not $LASTEXITCODE
         if ((Get-Service zapret -ErrorAction SilentlyContinue) -and (Get-ZapretCurrent)) { return }
         # nothing picked (all opens without zapret, no strategy helped, or the test failed): a fresh system still gets the service
-        Write-Warn "zapret: auto-detection $(if ($tuned) { 'kept no strategy' } else { 'failed' }) - using 'general' (see cache\zapret\zapret.log)"
+        Write-Warn "zapret: auto-detection $(if ($tuned) { 'kept no strategy' } else { 'failed' }) - using 'general' (see $State\zapret\zapret.log)"
         $strategy = 'general'
     }
     Install-ZapretService $dir $strategy
@@ -271,7 +274,7 @@ function Install-Wsl {
     $ErrorActionPreference = 'Stop'
     if ($code -eq 0 -or $code -eq 3010) {
         Write-Ok 'WSL 2'
-        $script:Notes.Add('WSL was turned on for Docker Desktop: reboot once, then start qBittorrent with .\qbit.ps1 up')
+        $script:Notes.Add('WSL was turned on for Docker Desktop: reboot once, then start qBittorrent with .\modules\qbit\qbit.ps1 up')
     } else {
         $script:Failed.Add("WSL - wsl --install exit $code (turn on virtualization in BIOS, then .\install.ps1 -Only docker)")
     }
@@ -298,7 +301,7 @@ function Invoke-AdminPhase($job) {
 }
 
 if ($AdminPhase) {
-    try { Start-Transcript -Path (Join-Path $Cache 'install-admin.log') -Force | Out-Null } catch { }
+    try { Start-Transcript -Path (Join-Path $State 'install-admin.log') -Force | Out-Null } catch { }
     $job = Get-Content -LiteralPath $AdminPhase -Raw | ConvertFrom-Json
     Update-SessionPath
     try { Invoke-AdminPhase $job } catch { $script:Failed.Add("admin - $($_.Exception.Message)") }
@@ -379,7 +382,7 @@ if ($RestoreSystem) {
     return
 }
 
-$log = Join-Path $Cache 'install.log'
+$log = Join-Path $State 'install.log'
 try { Start-Transcript -Path $log -Force | Out-Null } catch { }
 
 Write-Host ''
@@ -467,7 +470,7 @@ if (-not $NoApps) {
         elseif (Test-Admin) {
             Invoke-AdminPhase ($job | ConvertTo-Json -Depth 4 | ConvertFrom-Json)
         } else {
-            $jobFile = Join-Path $Cache 'install-admin.json'
+            $jobFile = Join-Path $State 'install-admin.json'
             [IO.File]::WriteAllText($jobFile, ($job | ConvertTo-Json -Depth 4), $Utf8NoBom)
             Remove-Item "$jobFile.result" -ErrorAction SilentlyContinue
             Write-Host '     installing as administrator in a separate window (UAC prompt)...' -ForegroundColor DarkGray
@@ -475,7 +478,7 @@ if (-not $NoApps) {
                          '-Riot', $Riot)
             try { $null = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList $argList }
             catch { throw 'admin rights were not granted - apps and zapret were skipped' }
-            if (-not (Test-Path -LiteralPath "$jobFile.result")) { throw "the admin window closed early - see $Cache\install-admin.log" }
+            if (-not (Test-Path -LiteralPath "$jobFile.result")) { throw "the admin window closed early - see $State\install-admin.log" }
             $res = Get-Content -LiteralPath "$jobFile.result" -Raw | ConvertFrom-Json
             foreach ($f in @($res.Failed)) { if ($f) { $script:Failed.Add($f); Write-Host "  x  $f" -ForegroundColor Red } }
             foreach ($n in @($res.Notes)) { if ($n) { $script:Notes.Add($n) } }
@@ -509,15 +512,15 @@ if (-not $NoApps) {
     if (($Full -and -not $NoDesktopApps -and $Skip -notcontains 'qbit' -and $Skip -notcontains 'docker') -or
         $Only -contains 'qbit' -or $Only -contains 'docker') {
         Invoke-Stage 'qBittorrent (Docker)' {
-            $qbit = Join-Path $Root 'qbit.ps1'
+            $qbit = Join-Path $Root 'modules\qbit\qbit.ps1'
             & $qbit install
             $dockerCli = (Get-Command docker -ErrorAction SilentlyContinue) -or (Test-Path 'C:\Program Files\Docker\Docker\resources\bin\docker.exe')
             $ErrorActionPreference = 'Continue'
             $wslOn = $false; $null = wsl.exe --status 2>$null; if ($LASTEXITCODE -eq 0) { $wslOn = $true }
             $ErrorActionPreference = 'Stop'
             if ($dockerCli -and $wslOn) { & $qbit up }
-            elseif ($dockerCli) { Write-Warn 'Docker Desktop is installed, WSL needs a reboot - then: .\qbit.ps1 up' }
-            else { Write-Warn 'Docker Desktop is not installed - qBittorrent starts once it is (.\install.ps1 -Only docker, reboot, .\qbit.ps1 up)' }
+            elseif ($dockerCli) { Write-Warn 'Docker Desktop is installed, WSL needs a reboot - then: .\modules\qbit\qbit.ps1 up' }
+            else { Write-Warn 'Docker Desktop is not installed - qBittorrent starts once it is (.\install.ps1 -Only docker, reboot, .\modules\qbit\qbit.ps1 up)' }
         }
     }
 }
@@ -705,7 +708,7 @@ if ($WallpaperEngine -and $Full) {
 if ($SystemFont -and $Full) {
     Invoke-Stage 'System font' {
         $sf = Join-Path $Root 'system-font.ps1'
-        $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$sf`"")
+        $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$sf`"", '-State', "`"$State`"")
         if ($p.ExitCode -ne 0) { throw "system-font.ps1 exit code $($p.ExitCode)" }
         $script:Notes.Add('System font: sign out and back in to see Space Grotesk')
     }
@@ -735,11 +738,11 @@ if (-not $NoAutostart -and $Full) {
         $approved = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder' -Name 'GlazeWM.lnk' -ErrorAction SilentlyContinue).'GlazeWM.lnk'
         if ($approved -and $approved[0] -ne 2) { Write-Warn 'GlazeWM is turned off in Settings -> Apps -> Startup - turn it back on there' }
         Write-Ok 'GlazeWM starts at logon via the Startup folder (it launches YASB itself)'
-        & (Join-Path $Root 'game-mode.ps1') -Autostart
+        & (Join-Path $Root 'modules\game-mode\game-mode.ps1') -Autostart
         # double space -> period, a taskbar that stays down on notifications (switches: Ryoku Settings -> Windows)
         . (Join-Path $Root 'lib\autostart.ps1'); Start-RyokuAgent
         # the VPN widget's agent (companion of Hiddify; also clears out the old Ryoku Xray)
-        if (Test-Path 'C:\Program Files\Hiddify\Hiddify.exe') { & (Join-Path $Root 'vpn.ps1') install }
+        if (Test-Path 'C:\Program Files\Hiddify\Hiddify.exe') { & (Join-Path $Root 'modules\vpn\vpn.ps1') install }
     }
 }
 

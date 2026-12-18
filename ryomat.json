@@ -1,5 +1,5 @@
 {
-  "$comment": "ryomat config - like matugen's config.toml. Paths: ~ and %VARS% expand; relative paths are relative to this folder. 'post' is PowerShell run after the file changes; 'requires' skips the template when that folder is missing.",
+  "$comment": "ryomat config - like matugen's config.toml. Paths: ~ and %VARS% expand; relative paths are relative to this folder; %RYOKU_STATE% is this PC's state folder (%LOCALAPPDATA%\\Ryoku). 'post' is PowerShell run after the file changes; 'requires' skips the template when that folder is missing.",
   "type": "vivid",
   "mode": "dark",
   "templates": [
@@ -44,12 +44,12 @@
     {
       "name": "colors.css",
       "input": "templates/colors.css",
-      "output": "cache/colors.css"
+      "output": "%RYOKU_STATE%/colors.css"
     },
     {
       "name": "windhawk explorer",
       "input": "templates/windhawk-explorer-styler.json",
-      "output": "cache/windhawk-explorer-styler.json"
+      "output": "%RYOKU_STATE%/windhawk-explorer-styler.json"
     }
   ],
   "system": {

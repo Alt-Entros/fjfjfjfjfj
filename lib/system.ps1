@@ -3,7 +3,8 @@
 #   Command Palette        -> colorization follows the Windows accent (or the wallpaper image)
 #   GlazeWM / nvim         -> live reload helpers for template post hooks
 
-$script:BackupPath = Join-Path $PSScriptRoot '..\cache\system-backup.json'
+. (Join-Path $PSScriptRoot 'state.ps1')
+$script:BackupPath = Join-Path (Get-RyokuStateDir) 'system-backup.json'
 
 function ConvertTo-RyokuBytes([string]$hex) {
     $h = $hex.TrimStart('#')
@@ -93,7 +94,7 @@ function Set-RyokuCmdPal([string]$mode, $colors, [string]$image) {
         $bg = $image
         if ($image -match '\.gif$') {   # CmdPal wants a still image
             Add-Type -AssemblyName System.Drawing
-            $bg = Join-Path $PSScriptRoot '..\cache\cmdpal-background.png'
+            $bg = Join-Path (Get-RyokuStateDir) 'cmdpal-background.png'
             $img = [System.Drawing.Image]::FromFile($image); $img.Save($bg, [System.Drawing.Imaging.ImageFormat]::Png); $img.Dispose()
             $bg = (Resolve-Path -LiteralPath $bg).Path
         }

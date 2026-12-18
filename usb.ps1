@@ -58,18 +58,16 @@ if ((Test-Path -LiteralPath $existingComplete) -and -not (Select-String -Literal
     throw "$existingComplete already exists and is not ours - not overwriting it."
 }
 
-# folder copy without what belongs to this PC (cache\vpn: agent state; cache\zapret: versions, last tune, schedule;
-# cache\xray: leftovers of the old Xray)
+# folder copy: the rice only. What belongs to this PC lives in %LOCALAPPDATA%\Ryoku (lib\state.ps1), not here;
+# cache\ and the two files are what older versions kept in the folder.
 function Copy-Rice([string]$dest) {
-    $xf = @('*.bak-*', 'system-backup.json', 'install-backup.json', 'install*.log', 'install-admin.json*', 'wallpaper-engine.log',
-            'start-as-user.cmd', '.wallpaper-engine-state', 'games.detected.txt', 'desktop-wallpaper.img', 'cmdpal-background.png',
-            'settings-apply.ps1', 'settings-apply.log', 'settings-errors.log', 'settings-admin.json*',
-            'winget-export.json', 'blapples-manifest.json*')
-    # src\RyokuSettings\bin and obj: build output, RyokuSettings.exe itself sits in the root
-    & robocopy.exe $Root $dest /MIR /XF @xf /XD .git xray vpn zapret bin obj /NFL /NDL /NJH /NJS /NP | Out-Null
+    $xf = @('*.bak-*', 'games.detected.txt', '.wallpaper-engine-state')
+    # src\*\bin and obj: build output, the exes themselves sit in the root
+    & robocopy.exe $Root $dest /MIR /XF @xf /XD .git cache bin obj /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy to $dest failed ($LASTEXITCODE)" }
     # the current wallpaper (palette source) travels along; firstrun.ps1 sets it again
-    $wall = Join-Path $Root 'cache\desktop-wallpaper.img'
+    . (Join-Path $Root 'lib\state.ps1')
+    $wall = Join-Path (Get-RyokuStateDir) 'desktop-wallpaper.img'
     if (Test-Path -LiteralPath $wall) { Copy-Item -LiteralPath $wall (Join-Path $dest 'wallpaper.jpg') -Force }
 }
 

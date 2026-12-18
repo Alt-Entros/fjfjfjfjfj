@@ -1,4 +1,4 @@
-# Ryoku for Windows - zapret (Flowseal/zapret-discord-youtube) helpers, dot-sourced by install.ps1 and zapret.ps1.
+# Ryoku for Windows - zapret (Flowseal/zapret-discord-youtube) helpers, dot-sourced by install.ps1 and modules\zapret\zapret.ps1.
 # The service is what service.bat "Install Service" makes, built here without its interactive menu.
 
 $ZapretSvcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\zapret'

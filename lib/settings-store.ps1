@@ -65,7 +65,11 @@ function Save-RyokuSettings($flat) {
         $node[$parts[-1]] = $flat[$k]
     }
     $json = if ($root.Count) { $root | ConvertTo-Json -Depth 6 } else { '{}' }
-    [IO.File]::WriteAllText($script:RyokuSettingsPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $tmp = "$script:RyokuSettingsPath.tmp"
+    [IO.File]::WriteAllText($tmp, $json, $utf8)
+    try { Move-Item -LiteralPath $tmp -Destination $script:RyokuSettingsPath -Force }
+    catch { [IO.File]::WriteAllText($script:RyokuSettingsPath, $json, $utf8); Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue }
 }
 
 # template tokens: {{settings.<key>}} plus a few values derived for the templates
@@ -84,7 +88,7 @@ function Get-RyokuSettingsTokens {
     $hiddify = (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Hiddify\Hiddify.exe')) -or (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\Hiddify\Hiddify.exe'))
     # zapret: only once its service exists (install.ps1 / Ryoku Settings -> zapret creates it)
     if ($s['bar.zapret'] -and (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\zapret')) { $right += 'zapret' }
-    if ($s['bar.vpn'] -and $hiddify) { $right += 'vpn' }   # vpn.ps1: a companion of Hiddify, so only with Hiddify
+    if ($s['bar.vpn'] -and $hiddify) { $right += 'vpn' }   # modules\vpn: a companion of Hiddify, so only with Hiddify
     $right += 'volume', 'notifications', 'power_menu'
     $t['settings.bar.right'] = '[' + (($right | ForEach-Object { '"' + $_ + '"' }) -join ', ') + ']'
     $time = if ($s['bar.clock24']) { if ($s['bar.seconds']) { '%H:%M:%S' } else { '%H:%M' } } else { if ($s['bar.seconds']) { '%I:%M:%S %p' } else { '%I:%M %p' } }

@@ -7,46 +7,36 @@ using System.Management;
 
 namespace Ryoku.Settings
 {
-    sealed class Package { public string Key, Id, Name, Probe, Group; public bool WixOnly; public bool Ok; }
+    sealed class Package { public string Key, Id, Name, Probe, Group, Desc; public bool WixOnly; public bool Ok; }
 
-    /// lib\packages.ps1: every program the installer knows (the installer itself stays PowerShell)
+    /// lib\packages.json: single source of truth shared with install.ps1 (lib\packages.ps1)
     static class Packages
     {
+        const string DefaultRiot = "LeagueOfLegends.RU";
+
         public static List<Package> All()
         {
-            var la = Sys.Env("LOCALAPPDATA"); var win = Sys.Env("WINDIR");
-            Package P(string key, string id, string name, string probe, string group, bool wix = false) => new Package { Key = key, Id = id, Name = name, Probe = probe, Group = group, WixOnly = wix };
-            return new List<Package>
+            var list = new List<Package>();
+            var doc = Json.ReadFile(R.P("lib", "packages.json"));
+            foreach (var item in Json.Arr(doc, "packages"))
             {
-                P("glazewm", "glzr-io.glazewm", "GlazeWM", @"C:\Program Files\glzr.io\GlazeWM\glazewm.exe", "core"),
-                P("yasb", "AmN.yasb", "YASB", @"C:\Program Files\YASB\yasb.exe", "core"),
-                P("starship", "Starship.Starship", "starship", "starship", "core"),
-                P("fastfetch", "Fastfetch-cli.Fastfetch", "fastfetch", "fastfetch", "core"),
-                P("terminal", "Microsoft.WindowsTerminal", "Windows Terminal", "wt", "core"),
-                P("pwsh", "Microsoft.PowerShell", "PowerShell 7", @"C:\Program Files\PowerShell\7\pwsh.exe", "core", true),
-                P("git", "Git.Git", "Git", "git", "core"),
-                P("powertoys", "Microsoft.PowerToys", "PowerToys", Path.Combine(la, @"PowerToys\PowerToys.exe"), "extra"),
-                P("windhawk", "RamenSoftware.Windhawk", "Windhawk", @"C:\Program Files\Windhawk\windhawk.exe", "extra"),
-                P("neovim", "Neovim.Neovim", "Neovim", "nvim", "nvim"),
-                P("ripgrep", "BurntSushi.ripgrep.MSVC", "ripgrep", "rg", "nvim"),
-                P("fd", "sharkdp.fd", "fd", "fd", "nvim"),
-                P("lazygit", "JesseDuffield.lazygit", "lazygit", "lazygit", "nvim"),
-                P("node", "OpenJS.NodeJS.LTS", "Node.js LTS", "node", "nvim"),
-                P("gcc", "BrechtSanders.WinLibs.POSIX.UCRT", "MinGW gcc (WinLibs)", "gcc", "nvim"),
-                P("7zip", "7zip.7zip", "7-Zip", @"C:\Program Files\7-Zip\7z.exe", "nvim"),
-                P("vcredist", "Microsoft.VCRedist.2015+.x64", "VC++ runtime", Path.Combine(win, @"System32\vcruntime140_1.dll"), "apps"),
-                P("chrome", "Google.Chrome", "Google Chrome", @"C:\Program Files\Google\Chrome\Application\chrome.exe", "apps"),
-                P("steam", "Valve.Steam", "Steam", @"C:\Program Files (x86)\Steam\steam.exe", "apps"),
-                P("hiddify", "Hiddify.Next", "Hiddify", @"C:\Program Files\Hiddify\Hiddify.exe", "apps"),
-                P("afterburner", "Guru3D.Afterburner", "MSI Afterburner", @"C:\Program Files (x86)\MSI Afterburner\MSIAfterburner.exe", "apps"),
-                P("discord", "Discord.Discord", "Discord", Path.Combine(la, @"Discord\Update.exe"), "apps"),
-                P("ayugram", "RadolynLabs.AyuGramDesktop", "AyuGram", "AyuGram", "apps"),
-                P("docker", "Docker.DockerDesktop", "Docker Desktop", @"C:\Program Files\Docker\Docker\Docker Desktop.exe", "apps"),
-                P("riot", "RiotGames.LeagueOfLegends.RU", "Riot Client (LeagueOfLegends.RU)", @"C:\Riot Games\Riot Client\RiotClientServices.exe", "apps"),
-            };
+                list.Add(new Package
+                {
+                    Key = Json.Str(item, "key"),
+                    Id = Json.Str(item, "id").Replace("{riot}", DefaultRiot),
+                    Name = Json.Str(item, "name").Replace("{riot}", DefaultRiot),
+                    Probe = Environment.ExpandEnvironmentVariables(Json.Str(item, "probe")),
+                    Group = Json.Str(item, "group"),
+                    Desc = Json.Str(item, "desc"),
+                    WixOnly = Json.Str(item, "installer").Length > 0,
+                });
+            }
+            return list;
         }
 
         public static bool Probe(Package p) => p.Probe.Contains("\\") ? File.Exists(p.Probe) || Directory.Exists(p.Probe) : Sys.Which(p.Probe) != null;
+
+        public static bool QbitInstalled() => File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"Project\downlader\qbit\docker-compose.yml"));
 
         public static bool FontsInstalled()
         {

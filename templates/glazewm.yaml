@@ -77,7 +77,7 @@ window_rules:
   # Ryoku Settings -> Window rules (settings.json rules.float / rules.ignore)
 {{settings.rules.yaml}}
   # Games: never tile, border or fade them. Generated from games.txt + Steam/Riot/Epic folders,
-  # plus the window classes of common engines. game-mode.ps1 also pauses hotkeys while they are in front.
+  # plus the window classes of common engines. modules\game-mode\game-mode.ps1 also pauses hotkeys while they are in front.
   - commands: ['ignore']
     match:
       - window_process: { regex: '{{gameProcessRegex}}' }

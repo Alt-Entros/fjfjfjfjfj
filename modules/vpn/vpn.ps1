@@ -3,31 +3,36 @@
   Ryoku VPN - a companion for Hiddify: bar widget + mini window. Everything else is Hiddify's.
 
 .DESCRIPTION
-  .\vpn.ps1               mini window: state, servers of the active Hiddify profile (click one to switch), ping
-  .\vpn.ps1 open          bring up Hiddify itself (connect / disconnect, subscriptions, TUN, routing)
-  .\vpn.ps1 ping          URL test of the servers           .\vpn.ps1 exit     stop the agent
-  .\vpn.ps1 status        what the bar widget sees
-  .\vpn.ps1 install       agent at logon (no admin); also removes the old Ryoku Xray if it is still there
-  .\vpn.ps1 uninstall     remove the agent task
+  .\modules\vpn\vpn.ps1               mini window: state, servers of the active Hiddify profile (click one to switch), ping
+  .\modules\vpn\vpn.ps1 open          bring up Hiddify itself (connect / disconnect, subscriptions, TUN, routing)
+  .\modules\vpn\vpn.ps1 ping          URL test of the servers
+  .\modules\vpn\vpn.ps1 exit          stop the agent
+  .\modules\vpn\vpn.ps1 status        what the bar widget sees
+  .\modules\vpn\vpn.ps1 install       agent at logon (no admin); also removes the old Ryoku Xray if it is still there
+  .\modules\vpn\vpn.ps1 uninstall     remove the agent task
 
   Nothing here touches traffic: no cores, no proxy, no TUN. The agent only reads Hiddify's Clash API
   (address and secret from Hiddify's current-config.json, written on every connect: %APPDATA%\Hiddify\hiddify\data,
   or in TUN mode since 5.x %ProgramData%\Hiddify\AdminBgService\core\work\data) and asks it
-  to switch the selected server. State and log: cache\vpn.
+  to switch the selected server. State and log: %LOCALAPPDATA%\Ryoku\vpn.
 #>
 param(
     [Parameter(Position = 0)]
     [ValidateSet('show', 'open', 'ping', 'exit', 'agent', 'install', 'uninstall', 'status', 'legacy')]
     [string]$Command = 'show',
-    [switch]$Elevated    # internal: started by our own non-admin half
+    [switch]$Elevated,   # internal: started by our own non-admin half
+    [string]$State       # internal: the user's state folder, handed to that elevated half
 )
 
 $ErrorActionPreference = 'Stop'
-$Root = $PSScriptRoot
+$Root = Split-Path (Split-Path $PSScriptRoot)   # modules\vpn -> the rice
 . (Join-Path $Root 'lib\autostart.ps1')
+if ($State) { $env:RYOKU_STATE = $State }
+. (Join-Path $Root 'lib\state.ps1')
+$State = Get-RyokuStateDir
 $TaskName = 'Ryoku VPN'
 $MutexName = 'Local\RyokuVpnAgent'
-$VpnData = Join-Path $Root 'cache\vpn'
+$VpnData = Join-Path $State 'vpn'
 $CmdFile = Join-Path $VpnData 'cmd'
 $StatusFile = Join-Path $VpnData 'status.json'
 # Hiddify writes the config of the running connection to one of these: the app's own data folder (system proxy,
@@ -66,7 +71,7 @@ function Write-VpnFile([string]$Path, [string]$Text) {
 function Get-VpnColors {
     $c = @{ paper = '#000000'; paper_lift = '#0a0a0a'; keycap = '#17171a'; ink = '#cdc4ba'; ink_dim = '#b0a9a0'; ink_muted = '#958f87'
             ink_faint = '#7a756e'; sun = '#e2342a'; inverse_surface = '#cdc4ba'; inverse_on_surface = '#000000'; alert = '#e2342a' }
-    $p = Join-Path $Root 'cache\colors.json'
+    $p = Join-Path $State 'colors.json'
     if (Test-Path -LiteralPath $p) {
         try {
             $s = [IO.File]::ReadAllText($p, [Text.Encoding]::UTF8) | ConvertFrom-Json
@@ -92,10 +97,10 @@ function Write-OffStatus([string]$Tip = 'Ryoku VPN: агент не запуще
 function Test-Admin { ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) }
 
 function Invoke-AsAdmin([string]$Cmd) {
-    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", $Cmd, '-Elevated')
+    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", $Cmd, '-Elevated', '-State', "`"$State`"")
     try { $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList $a }
     catch { throw 'права администратора не выданы' }
-    if ($p.ExitCode -ne 0) { throw "$Cmd не удался (журнал - cache\vpn\vpn.log)" }
+    if ($p.ExitCode -ne 0) { throw "$Cmd не удался (журнал - $VpnData\vpn.log)" }
 }
 
 function Test-AgentRunning {
@@ -123,7 +128,7 @@ function Update-Bar {
 
 # ================================================= the old Ryoku Xray (own cores, TUN, subscriptions)
 $LegacyBin = Join-Path $env:ProgramFiles 'Ryoku\xray'
-$LegacyData = Join-Path $Root 'cache\xray'
+$LegacyData = Join-Path $State 'xray'
 $LegacyTask = 'Ryoku Xray'
 function Test-Legacy {
     (Test-Path -LiteralPath $LegacyBin) -or (Test-Path -LiteralPath $LegacyData) -or [bool](Get-ScheduledTask -TaskName $LegacyTask -ErrorAction SilentlyContinue)
@@ -203,7 +208,7 @@ switch ($Command) {
     'uninstall' {
         if (Test-AgentRunning) { Send-AgentCommand 'exit'; for ($i = 0; $i -lt 40 -and (Test-AgentRunning); $i++) { Start-Sleep -Milliseconds 250 } }
         Unregister-RyokuTask $TaskName '*vpn.ps1*agent*'
-        Write-OffStatus 'Ryoku VPN выключен (.\vpn.ps1 install)'
+        Write-OffStatus 'Ryoku VPN выключен (.\modules\vpn\vpn.ps1 install)'
         Write-Host '  ok  агент Ryoku VPN убран (виджет выключается в Ryoku Settings -> Бар)'
         return
     }
@@ -214,7 +219,7 @@ switch ($Command) {
     'exit' { if (Test-AgentRunning) { Send-AgentCommand 'exit' }; return }
     'agent' { }   # below
     default {
-        if (-not (Start-Agent)) { throw 'агент Ryoku VPN не запустился (cache\vpn\vpn.log)' }
+        if (-not (Start-Agent)) { throw "агент Ryoku VPN не запустился ($VpnData\vpn.log)" }
         Send-AgentCommand $Command
         return
     }
@@ -723,7 +728,7 @@ $script:Timer.Add_Tick({
         if ($script:Op) { Complete-Ping }
         if ($script:Tick % 8 -eq 0) { Update-All }   # every 2 s: what Hiddify is doing
         if ($script:Tick % 12 -eq 0) {   # new wallpaper -> new palette for the window
-            $cp = Join-Path $Root 'cache\colors.json'
+            $cp = Join-Path $State 'colors.json'
             $stamp = if (Test-Path -LiteralPath $cp) { (Get-Item -LiteralPath $cp).LastWriteTimeUtc } else { $null }
             if ($stamp -ne $script:ColorsStamp) { $script:ColorsStamp = $stamp; Update-Palette }
         }

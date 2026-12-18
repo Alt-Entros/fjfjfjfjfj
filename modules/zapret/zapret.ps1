@@ -15,29 +15,34 @@
             neither = remove the task (admin)
   on / off  turn zapret on (starts with Windows, runs now) or off (stopped, does not start with Windows);
             update and tune keep it off until it is turned on again (admin)
-  Without admin rights the script asks UAC itself. Progress and results: cache\zapret\state.json
-  (Ryoku Settings -> zapret shows them), log: cache\zapret\zapret.log.
+  Without admin rights the script asks UAC itself. Progress and results: %LOCALAPPDATA%\Ryoku\zapret\state.json
+  (Ryoku Settings -> zapret shows them), log: %LOCALAPPDATA%\Ryoku\zapret\zapret.log.
 
 .PARAMETER Force  update: reinstall even when the version is the same.
 .PARAMETER Dir    zapret folder; default: where the service points, else C:\zapret.
+.PARAMETER State  internal: the user's state folder, handed to the elevated and the SYSTEM (task) run.
 
 .EXAMPLE
-  .\zapret.ps1 tune
-  .\zapret.ps1 update
-  .\zapret.ps1 schedule -Update -Strategy
+  .\modules\zapret\zapret.ps1 tune
+  .\modules\zapret\zapret.ps1 update
+  .\modules\zapret\zapret.ps1 schedule -Update -Strategy
 #>
 param(
     [Parameter(Position = 0)][ValidateSet('status', 'check', 'update', 'tune', 'auto', 'schedule', 'on', 'off')][string]$Command = 'status',
     [switch]$Update,
     [switch]$Strategy,
     [switch]$Force,
-    [string]$Dir
+    [string]$Dir,
+    [string]$State
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$Root = $PSScriptRoot
-$StateDir = Join-Path $Root 'cache\zapret'
+$Root = Split-Path (Split-Path $PSScriptRoot)   # modules\zapret -> the rice
+if ($State) { $env:RYOKU_STATE = $State }
+. (Join-Path $Root 'lib\state.ps1')
+$State = Get-RyokuStateDir
+$StateDir = Join-Path $State 'zapret'
 New-Item -ItemType Directory -Force $StateDir | Out-Null
 $StateFile = Join-Path $StateDir 'state.json'
 $ScheduleFile = Join-Path $StateDir 'schedule.json'
@@ -47,7 +52,7 @@ $Curl = Join-Path $env:WINDIR 'System32\curl.exe'
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-. (Join-Path $Root 'lib\zapret.ps1')
+. (Join-Path $PSScriptRoot 'zapret-lib.ps1')
 if (-not $Dir) { $Dir = Get-ZapretDir }
 $Dir = $Dir.TrimEnd('\')
 
@@ -72,9 +77,15 @@ function Save-ZState([hashtable]$changes) {
     $h = Read-ZState
     foreach ($k in $changes.Keys) { $h[$k] = $changes[$k] }
     $json = $h | ConvertTo-Json -Depth 6
+    $tmp = "$StateFile.tmp"
     for ($i = 0; $i -lt 5; $i++) {   # the window may be reading it right now
-        try { [IO.File]::WriteAllText($StateFile, $json, $Utf8NoBom); return } catch { Start-Sleep -Milliseconds 150 }
+        try {
+            [IO.File]::WriteAllText($tmp, $json, $Utf8NoBom)
+            Move-Item -LiteralPath $tmp -Destination $StateFile -Force
+            return
+        } catch { Start-Sleep -Milliseconds 150 }
     }
+    Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
 }
 function Set-Progress([string]$text) {
     Save-ZState @{ progress = $text }
@@ -112,15 +123,18 @@ function Invoke-Probe($targets, [int]$timeout = 6) {
             $psi = New-Object System.Diagnostics.ProcessStartInfo $Curl
             $psi.Arguments = "-s -o NUL -r 0-65535 -m $timeout --connect-timeout 4 $v -w ""%{http_code} %{time_total}"" ""$($t.Url)"""
             $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true; $psi.RedirectStandardOutput = $true
-            $jobs.Add([pscustomobject]@{ Name = $t.Name; Tls = $(if ($v) { '1.2' } else { 'auto' }); P = [System.Diagnostics.Process]::Start($psi) })
+            $proc = [System.Diagnostics.Process]::Start($psi)
+            $jobs.Add([pscustomobject]@{ Name = $t.Name; Tls = $(if ($v) { '1.2' } else { 'auto' }); P = $proc; Out = $proc.StandardOutput.ReadToEndAsync() })
         }
     }
     $ok = 0; $ms = 0.0; $failed = @()
     foreach ($j in $jobs) {
-        $out = $j.P.StandardOutput.ReadToEnd()
-        if (-not $j.P.WaitForExit(($timeout + 4) * 1000)) { try { $j.P.Kill() } catch { } }
+        $exited = $j.P.WaitForExit(($timeout + 4) * 1000)
+        if (-not $exited) { try { $j.P.Kill() } catch { } }
+        $out = ''
+        if ($exited) { try { if ($j.Out.Wait(2000)) { $out = $j.Out.Result } } catch { } }
         $pass = $false
-        if ($j.P.HasExited -and $j.P.ExitCode -eq 0 -and $out -match '^([1-9]\d\d)\s+([\d.,]+)') {
+        if ($exited -and $j.P.ExitCode -eq 0 -and $out -match '^([1-9]\d\d)\s+([\d.,]+)') {
             $pass = $true; $ms += [double]($Matches[2] -replace ',', '.') * 1000
         }
         if ($pass) { $ok++ } else { $failed += "$($j.Name)/$($j.Tls)"; $ms += $timeout * 1000 }
@@ -292,18 +306,40 @@ function Invoke-Update {
 }
 
 # ==================================================================== schedule
+# SYSTEM tasks must never run scripts from a user-writable folder (Desktop, user profile):
+# mirror only the 3 scripts zapret auto needs into Program Files\Ryoku (admin-writable only).
+$SysRoot = Join-Path $env:ProgramFiles 'Ryoku'
+function Sync-ZapretSystemCopy {
+    $dstScript = Join-Path $SysRoot 'modules\zapret\zapret.ps1'
+    if ([string]::Equals($Root.TrimEnd('\'), $SysRoot.TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)) { return $PSCommandPath }
+    New-Item -ItemType Directory -Force (Join-Path $SysRoot 'lib'), (Join-Path $SysRoot 'modules\zapret') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $Root 'lib\state.ps1') -Destination (Join-Path $SysRoot 'lib\state.ps1') -Force
+    Copy-Item -LiteralPath $PSCommandPath -Destination $dstScript -Force
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'zapret-lib.ps1') -Destination (Join-Path $SysRoot 'modules\zapret\zapret-lib.ps1') -Force
+    return $dstScript
+}
+function Remove-ZapretSystemCopy {
+    Remove-Item -LiteralPath (Join-Path $SysRoot 'modules\zapret') -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $SysRoot 'lib\state.ps1') -Force -ErrorAction SilentlyContinue
+    foreach ($d in (Join-Path $SysRoot 'modules'), (Join-Path $SysRoot 'lib'), $SysRoot) {
+        if ((Test-Path -LiteralPath $d) -and -not (Get-ChildItem -LiteralPath $d -Force)) { Remove-Item -LiteralPath $d -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 function Set-ZapretSchedule([bool]$upd, [bool]$strat) {
     if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false }
     if (-not $upd -and -not $strat) {
         Remove-Item -LiteralPath $ScheduleFile -ErrorAction SilentlyContinue
+        Remove-ZapretSystemCopy
         Set-Result 'Автоматика zapret выключена'
         return
     }
+    $sysScript = Sync-ZapretSystemCopy
     $ps = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" auto -Dir `"$Dir`""
+    $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$sysScript`" auto -Dir `"$Dir`" -State `"$State`""
     if ($upd) { $arg += ' -Update' }
     if ($strat) { $arg += ' -Strategy' }
-    $action = New-ScheduledTaskAction -Execute $ps -Argument $arg -WorkingDirectory $Root
+    $action = New-ScheduledTaskAction -Execute $ps -Argument $arg -WorkingDirectory $SysRoot
     $atLogon = New-ScheduledTaskTrigger -AtLogOn
     $atLogon.Delay = 'PT2M'   # let the network and the VPN come up first
     $daily = New-ScheduledTaskTrigger -Daily -At '13:00'
@@ -341,7 +377,7 @@ if ($Command -eq 'check') {
 
 # the rest changes the service: admin rights (asks UAC, waits, shows the log)
 if (-not (Test-Admin)) {
-    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", $Command, '-Dir', "`"$Dir`"")
+    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", $Command, '-Dir', "`"$Dir`"", '-State', "`"$State`"")
     if ($Update) { $a += '-Update' }
     if ($Strategy) { $a += '-Strategy' }
     if ($Force) { $a += '-Force' }
@@ -357,6 +393,10 @@ try { Start-Transcript -Path $LogFile -Force | Out-Null } catch { }
 $code = 0
 try {
     Write-Host "zapret.ps1 $Command  ($Dir, $(Get-Now))"
+    # keep the admin-only SYSTEM copy in sync whenever an elevated command runs from the rice folder
+    if ($Command -notin 'schedule', 'auto' -and (Test-Path -LiteralPath (Join-Path $SysRoot 'modules\zapret\zapret.ps1'))) {
+        try { [void](Sync-ZapretSystemCopy) } catch { }
+    }
     switch ($Command) {
         'update' { $u = Invoke-Update; if ($u.Retune) { Invoke-Tune } }   # its strategy is gone from the new release
         'tune' { Invoke-Tune }

@@ -22,10 +22,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Root = $PSScriptRoot
+$Root = Split-Path (Split-Path $PSScriptRoot)   # modules\game-mode -> the rice
 $RunKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $RunName = 'RyokuGameMode'
-$Cache = Join-Path $Root 'games.detected.txt'
+. (Join-Path $Root 'lib\state.ps1')
+$Cache = Join-Path (Get-RyokuStateDir) 'games.detected.txt'
 
 if ($Autostart -or $RemoveAutostart) {
     . (Join-Path $Root 'lib\autostart.ps1')

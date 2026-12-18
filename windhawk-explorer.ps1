@@ -3,7 +3,7 @@
   Ryoku for Windows - writes the Ryoku theme into the Windhawk "Windows 11 File Explorer Styler" mod.
 
 .DESCRIPTION
-  Reads cache\windhawk-explorer-styler.json (rendered by ryomat) and stores it the way
+  Reads %LOCALAPPDATA%\Ryoku\windhawk-explorer-styler.json (rendered by ryomat) and stores it the way
   Windhawk does: HKLM\SOFTWARE\Windhawk\Engine\Mods\<id>\Settings with flattened names
   (controlStyles[0].target, controlStyles[0].styles[1], ...), then bumps SettingsChangeTime
   so the running mod reloads. HKLM needs admin - the script asks for elevation (UAC) itself.
@@ -12,18 +12,22 @@
   the wallpaper, so this has to be run only once (or after editing the template).
 
 .PARAMETER Reset   Clear the mod settings back to empty (the mod's defaults).
+.PARAMETER Json    the rendered theme; default: the one in the state folder (handed to the elevated run as is).
 #>
-param([switch]$Reset)
+param([switch]$Reset, [string]$Json)
 
 $ErrorActionPreference = 'Stop'
 $ModId = 'windows-11-file-explorer-styler'
 $Key = "HKLM:\SOFTWARE\Windhawk\Engine\Mods\$ModId"
-$Json = Join-Path $PSScriptRoot 'cache\windhawk-explorer-styler.json'
+if (-not $Json) {
+    . (Join-Path $PSScriptRoot 'lib\state.ps1')
+    $Json = Join-Path (Get-RyokuStateDir) 'windhawk-explorer-styler.json'
+}
 
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) {
     $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
-    if ($Reset) { $argList += '-Reset' }
+    if ($Reset) { $argList += '-Reset' } else { $argList += '-Json', "`"$Json`"" }
     $p = Start-Process powershell.exe -Verb RunAs -ArgumentList $argList -Wait -PassThru
     exit $p.ExitCode
 }

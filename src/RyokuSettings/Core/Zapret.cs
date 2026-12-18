@@ -6,7 +6,7 @@ using System.Threading;
 
 namespace Ryoku.Settings
 {
-    /// what the zapret page shows: lib\zapret.ps1's read-only helpers in C# (changes still go through zapret.ps1 / install.ps1)
+    /// what the zapret page shows: modules\zapret\zapret-lib.ps1's read-only helpers in C# (changes still go through zapret.ps1 / install.ps1)
     sealed class ZapretInfo
     {
         const string SvcKey = @"HKLM\SYSTEM\CurrentControlSet\Services\zapret";
@@ -18,7 +18,7 @@ namespace Ryoku.Settings
         public bool Off;               // turned off: start type Disabled
         public string[] Strategies = new string[0];
         public string Version = "";
-        public object State;           // cache\zapret\state.json
+        public object State;           // <state>\zapret\state.json
         public bool AutoUpdate, AutoStrategy;
         public bool Busy;
 

@@ -215,12 +215,12 @@ namespace Ryoku.Settings
             return sp;
         }
 
-        /// zapret.ps1 in the background; it asks UAC itself for what needs admin and writes progress to cache\zapret\state.json
+        /// zapret.ps1 in the background; it asks UAC itself for what needs admin and writes progress to <state>\zapret\state.json
         void StartZapretJob(string command, string what)
         {
             if (Zapret.Busy) { SetStatus("zapret уже занят: обновление или подбор идёт в фоне", "Sun"); return; }
             JobProgress = true;
-            StartBackground(new[] { $"& {Sys.Q(R.P("zapret.ps1"))} {command} -Dir {Sys.Q(Zapret.Dir)}", "if ($LASTEXITCODE) { $failed = $true }" }, what);
+            StartBackground(new[] { $"& {Sys.Q(R.M("zapret", "zapret.ps1"))} {command} -Dir {Sys.Q(Zapret.Dir)}", "if ($LASTEXITCODE) { $failed = $true }" }, what);
         }
 
         UIElement BuildZapretTune()
@@ -318,17 +318,17 @@ namespace Ryoku.Settings
                 case "closed": state = "не запущен"; break;
                 default: state = "нет данных"; break;
             }
-            var vbs = R.P("lib", "vpn-cmd.vbs");
+            var vbs = R.M("vpn", "vpn-cmd.vbs");
             var btns = new List<UIElement> { NewButton("Hiddify", () => Sys.Open("wscript.exe", $"{Q(vbs)} open"), tip: "Подключение, подписки, TUN и правила") };
             if (agent) btns.Add(NewButton("Серверы", () => Sys.Open("wscript.exe", $"{Q(vbs)} show"), tip: "Мини-окно: серверы активного профиля, пинг"));
-            else btns.Add(NewButton("Включить", () => Sys.Open(Sys.PowerShell, $"-NoProfile -ExecutionPolicy Bypass -File {Q(R.P("vpn.ps1"))} install"), tip: "Агент при входе для виджета на баре; уберёт старый Ryoku Xray"));
+            else btns.Add(NewButton("Включить", () => Sys.Open(Sys.PowerShell, $"-NoProfile -ExecutionPolicy Bypass -File {Q(R.M("vpn", "vpn.ps1"))} install"), tip: "Агент при входе для виджета на баре; уберёт старый Ryoku Xray"));
             return StatusRow("Hiddify", Json.Str(st, "state") == "on", state, btns);
         }
 
         UIElement BuildGames()
         {
             int p = 0, c = 0;
-            try { foreach (var l in File.ReadLines(R.P("games.detected.txt"))) { if (l.StartsWith("p:")) p++; else if (l.StartsWith("c:")) c++; } } catch { }
+            try { foreach (var l in File.ReadLines(R.C("games.detected.txt"))) { if (l.StartsWith("p:")) p++; else if (l.StartsWith("c:")) c++; } } catch { }
             var desc = $"{p} {Sys.Plural(p, "процесс", "процесса", "процессов")} из папок Steam, Riot, Epic, EA, GOG, Xbox и {c} {Sys.Plural(c, "класс", "класса", "классов")} окон движков.";
             return RowShell("Найдено автоматически", desc, NewButton("Пересканировать", () => StartBackground(new[] { $"& {Sys.Q(R.P("ryomat.ps1"))} apply" }, "поиск игр")));
         }

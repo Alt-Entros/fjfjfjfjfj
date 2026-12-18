@@ -1,0 +1,219 @@
+{
+  "$comment": "Single source of truth for winget packages: read by lib\\packages.ps1 (install.ps1) and src\\RyokuSettings\\Core\\Machine.cs (Ryoku Settings -> Programs). %VARS% expand in 'probe'; {riot} expands to the chosen Riot package (default LeagueOfLegends.RU).",
+  "packages": [
+    {
+      "key": "glazewm",
+      "id": "glzr-io.glazewm",
+      "name": "GlazeWM",
+      "probe": "C:\\Program Files\\glzr.io\\GlazeWM\\glazewm.exe",
+      "group": "core",
+      "desc": "Тайлинговый менеджер окон, сердце rice."
+    },
+    {
+      "key": "yasb",
+      "id": "AmN.yasb",
+      "name": "YASB",
+      "probe": "C:\\Program Files\\YASB\\yasb.exe",
+      "group": "core",
+      "desc": "Бар сверху: печать 力, воркспейсы, часы."
+    },
+    {
+      "key": "starship",
+      "id": "Starship.Starship",
+      "name": "starship",
+      "probe": "starship",
+      "group": "core",
+      "desc": "Промпт 力 в PowerShell."
+    },
+    {
+      "key": "fastfetch",
+      "id": "Fastfetch-cli.Fastfetch",
+      "name": "fastfetch",
+      "probe": "fastfetch",
+      "group": "core",
+      "desc": "Приветствие с логотипом и сведениями о системе."
+    },
+    {
+      "key": "terminal",
+      "id": "Microsoft.WindowsTerminal",
+      "name": "Windows Terminal",
+      "probe": "wt",
+      "group": "core",
+      "desc": "Терминал со схемой Ryoku."
+    },
+    {
+      "key": "pwsh",
+      "id": "Microsoft.PowerShell",
+      "name": "PowerShell 7",
+      "probe": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+      "group": "core",
+      "installer": "wix",
+      "desc": "PowerShell 7 (MSI): на нём работают терминал nvim и скрипты."
+    },
+    {
+      "key": "git",
+      "id": "Git.Git",
+      "name": "Git",
+      "probe": "git",
+      "group": "core",
+      "desc": "Нужен NvLight и плагинам."
+    },
+    {
+      "key": "powertoys",
+      "id": "Microsoft.PowerToys",
+      "name": "PowerToys",
+      "probe": "%LOCALAPPDATA%\\PowerToys\\PowerToys.exe",
+      "group": "extra",
+      "desc": "PowerToys Run и Command Palette в цвет акцента."
+    },
+    {
+      "key": "windhawk",
+      "id": "RamenSoftware.Windhawk",
+      "name": "Windhawk",
+      "probe": "C:\\Program Files\\Windhawk\\windhawk.exe",
+      "group": "extra",
+      "desc": "Моды Windows: тема Ryoku для проводника."
+    },
+    {
+      "key": "neovim",
+      "id": "Neovim.Neovim",
+      "name": "Neovim",
+      "probe": "nvim",
+      "group": "nvim",
+      "desc": "Редактор с конфигом NvLight и темой ryoku."
+    },
+    {
+      "key": "ripgrep",
+      "id": "BurntSushi.ripgrep.MSVC",
+      "name": "ripgrep",
+      "probe": "rg",
+      "group": "nvim",
+      "desc": "Поиск по тексту для nvim."
+    },
+    {
+      "key": "fd",
+      "id": "sharkdp.fd",
+      "name": "fd",
+      "probe": "fd",
+      "group": "nvim",
+      "desc": "Поиск файлов для nvim."
+    },
+    {
+      "key": "lazygit",
+      "id": "JesseDuffield.lazygit",
+      "name": "lazygit",
+      "probe": "lazygit",
+      "group": "nvim",
+      "desc": "Git в терминале, открывается из nvim."
+    },
+    {
+      "key": "node",
+      "id": "OpenJS.NodeJS.LTS",
+      "name": "Node.js LTS",
+      "probe": "node",
+      "group": "nvim",
+      "desc": "Нужен LSP-серверам Mason."
+    },
+    {
+      "key": "gcc",
+      "id": "BrechtSanders.WinLibs.POSIX.UCRT",
+      "name": "MinGW gcc (WinLibs)",
+      "probe": "gcc",
+      "group": "nvim",
+      "desc": "Компилятор: собирает парсеры treesitter (CC=gcc)."
+    },
+    {
+      "key": "7zip",
+      "id": "7zip.7zip",
+      "name": "7-Zip",
+      "probe": "C:\\Program Files\\7-Zip\\7z.exe",
+      "group": "nvim",
+      "desc": "Mason распаковывает им архивы .gz."
+    },
+    {
+      "key": "vcredist",
+      "id": "Microsoft.VCRedist.2015+.x64",
+      "name": "VC++ runtime",
+      "probe": "%WINDIR%\\System32\\vcruntime140_1.dll",
+      "group": "apps",
+      "desc": "Среда выполнения C++ для игр и программ."
+    },
+    {
+      "key": "chrome",
+      "id": "Google.Chrome",
+      "name": "Google Chrome",
+      "probe": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "group": "apps",
+      "desc": "Браузер.",
+      "fallback": {
+        "url": "https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi"
+      }
+    },
+    {
+      "key": "steam",
+      "id": "Valve.Steam",
+      "name": "Steam",
+      "probe": "C:\\Program Files (x86)\\Steam\\steam.exe",
+      "group": "apps",
+      "desc": "Игры, Wallpaper Engine.",
+      "fallback": {
+        "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
+        "args": "/S"
+      }
+    },
+    {
+      "key": "hiddify",
+      "id": "Hiddify.Next",
+      "name": "Hiddify",
+      "probe": "C:\\Program Files\\Hiddify\\Hiddify.exe",
+      "group": "apps",
+      "desc": "VPN-клиент.",
+      "fallback": {
+        "url": "https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Windows-Setup-x64.exe",
+        "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+      }
+    },
+    {
+      "key": "afterburner",
+      "id": "Guru3D.Afterburner",
+      "name": "MSI Afterburner",
+      "probe": "C:\\Program Files (x86)\\MSI Afterburner\\MSIAfterburner.exe",
+      "group": "apps",
+      "desc": "Разгон и мониторинг видеокарты."
+    },
+    {
+      "key": "discord",
+      "id": "Discord.Discord",
+      "name": "Discord",
+      "probe": "%LOCALAPPDATA%\\Discord\\Update.exe",
+      "group": "apps",
+      "user": true,
+      "desc": "Ставится в профиль, без прав администратора."
+    },
+    {
+      "key": "ayugram",
+      "id": "RadolynLabs.AyuGramDesktop",
+      "name": "AyuGram",
+      "probe": "AyuGram",
+      "group": "apps",
+      "user": true,
+      "desc": "Клиент Telegram, ярлык в «Пуске»."
+    },
+    {
+      "key": "docker",
+      "id": "Docker.DockerDesktop",
+      "name": "Docker Desktop",
+      "probe": "C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",
+      "group": "apps",
+      "desc": "Контейнеры (для qBittorrent); включает WSL 2, нужна перезагрузка."
+    },
+    {
+      "key": "riot",
+      "id": "RiotGames.{riot}",
+      "name": "Riot Client ({riot})",
+      "probe": "C:\\Riot Games\\Riot Client\\RiotClientServices.exe",
+      "group": "apps",
+      "desc": "Riot Client и League of Legends."
+    }
+  ]
+}

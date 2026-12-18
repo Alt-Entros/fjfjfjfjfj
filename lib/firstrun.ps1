@@ -21,8 +21,7 @@ Write-Host ''
 
 # Setup copies the folder as SYSTEM; if this user cannot write into it, work from a copy in the profile
 try {
-    $probe = Join-Path $Root 'cache\.write-test'
-    New-Item -ItemType Directory -Force (Split-Path $probe) -ErrorAction Stop | Out-Null
+    $probe = Join-Path $Root '.write-test'
     Set-Content -LiteralPath $probe -Value 'x' -ErrorAction Stop
     Remove-Item -LiteralPath $probe -ErrorAction Stop
 } catch {

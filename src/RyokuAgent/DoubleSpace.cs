@@ -87,8 +87,14 @@ namespace Ryoku.Agent
         {
             var now = Stopwatch.GetTimestamp();
             if (ProcCache.TryGetValue(pid, out var hit) && Ms(now - hit.At) < 30000) return hit.Name;
-            string name;
-            try { using (var p = Process.GetProcessById((int)pid)) name = p.ProcessName; } catch { name = ""; }
+            if (ProcCache.Count > 128)
+            {
+                var stale = new List<uint>();
+                foreach (var kv in ProcCache) if (Ms(now - kv.Value.At) >= 30000) stale.Add(kv.Key);
+                foreach (var k in stale) ProcCache.Remove(k);
+                if (ProcCache.Count > 256) ProcCache.Clear();
+            }
+            var name = N.ProcessName(pid);
             ProcCache[pid] = (name, now);
             return name;
         }

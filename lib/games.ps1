@@ -1,4 +1,4 @@
-# Ryoku for Windows - shared game detection (dot-sourced by apply.ps1 and game-mode.ps1).
+# Ryoku for Windows - shared game detection (dot-sourced by ryomat.ps1 and modules\game-mode\game-mode.ps1).
 
 # Window classes used by game engines: catches most games even if their exe is unknown.
 $RyokuGameClasses = @(

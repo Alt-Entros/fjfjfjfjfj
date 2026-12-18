@@ -128,20 +128,6 @@ namespace Ryoku.Settings
         }
 
         // ============================================================= programs
-        static readonly Dictionary<string, string> PkgInfo = new Dictionary<string, string>
-        {
-            ["glazewm"] = "Тайлинговый менеджер окон, сердце rice.", ["yasb"] = "Бар сверху: печать 力, воркспейсы, часы.",
-            ["starship"] = "Промпт 力 в PowerShell.", ["fastfetch"] = "Приветствие с логотипом и сведениями о системе.",
-            ["terminal"] = "Терминал со схемой Ryoku.", ["pwsh"] = "PowerShell 7 (MSI): на нём работают терминал nvim и скрипты.", ["git"] = "Нужен NvLight и плагинам.",
-            ["powertoys"] = "PowerToys Run и Command Palette в цвет акцента.", ["windhawk"] = "Моды Windows: тема Ryoku для проводника.",
-            ["neovim"] = "Редактор с конфигом NvLight и темой ryoku.", ["ripgrep"] = "Поиск по тексту для nvim.", ["fd"] = "Поиск файлов для nvim.",
-            ["lazygit"] = "Git в терминале, открывается из nvim.", ["node"] = "Нужен LSP-серверам Mason.", ["gcc"] = "Компилятор: собирает парсеры treesitter (CC=gcc).",
-            ["7zip"] = "Mason распаковывает им архивы .gz.", ["vcredist"] = "Среда выполнения C++ для игр и программ.",
-            ["chrome"] = "Браузер.", ["steam"] = "Игры, Wallpaper Engine.", ["hiddify"] = "VPN-клиент.", ["afterburner"] = "Разгон и мониторинг видеокарты.",
-            ["discord"] = "Ставится в профиль, без прав администратора.", ["ayugram"] = "Клиент Telegram, ярлык в «Пуске».", ["riot"] = "Riot Client и League of Legends.",
-            ["fonts"] = "Нужны бару, терминалу, промпту и этому окну.", ["nvlight"] = "Конфиг Neovim; тема ryoku подключается сама.",
-            ["zapret"] = "Обход замедления YouTube и Discord, служба Windows.",
-        };
         static readonly (string, string)[] PkgGroups = { ("core", "Основа rice"), ("extra", "Дополнения"), ("nvim", "Neovim"), ("apps", "Программы") };
 
         // winget export lists everything winget can see: one call instead of a 'winget list' per program
@@ -181,9 +167,10 @@ namespace Ryoku.Settings
                 p.Ok = Packages.Probe(p);
                 if (!p.Ok && Installed != null && !p.WixOnly) p.Ok = Installed.Contains(p.Id);
             }
-            list.Add(new Package { Key = "fonts", Name = "Шрифты", Id = "Space Grotesk · Fraunces · SpaceMono NF · Noto Sans JP", Group = "core", Ok = Packages.FontsInstalled() });
-            list.Add(new Package { Key = "nvlight", Name = "NvLight", Id = "Alt-Entros/NvLight", Group = "nvim", Ok = Directory.Exists(Path.Combine(Sys.Env("LOCALAPPDATA"), "nvim")) });
-            list.Add(new Package { Key = "zapret", Name = "zapret", Id = "Flowseal/zapret-discord-youtube", Group = "apps", Ok = Zapret.Installed });
+            list.Add(new Package { Key = "fonts", Name = "Шрифты", Id = "Space Grotesk · Fraunces · SpaceMono NF · Noto Sans JP", Group = "core", Desc = "Нужны бару, терминалу, промпту и этому окну.", Ok = Packages.FontsInstalled() });
+            list.Add(new Package { Key = "nvlight", Name = "NvLight", Id = "Alt-Entros/NvLight", Group = "nvim", Desc = "Конфиг Neovim; тема ryoku подключается сама.", Ok = Directory.Exists(Path.Combine(Sys.Env("LOCALAPPDATA"), "nvim")) });
+            list.Add(new Package { Key = "zapret", Name = "zapret", Id = "Flowseal/zapret-discord-youtube", Group = "apps", Desc = "Обход замедления YouTube и Discord, служба Windows.", Ok = Zapret.Installed });
+            list.Add(new Package { Key = "qbit", Name = "qBittorrent (Docker)", Id = "lscr.io/linuxserver/qbittorrent", Group = "apps", Desc = "Торренты в Docker (modules\\qbit\\qbit.ps1), нужен Docker Desktop.", Ok = Packages.QbitInstalled() });
             return list;
         }
 
@@ -201,7 +188,7 @@ namespace Ryoku.Settings
             Add(g, Dot(item.Ok ? "Ink" : "InkFaint"), 0);
             var sp = new StackPanel();
             sp.Children.Add(Text(item.Name, "FUi", 15, item.Ok ? "Ink" : "InkDim", "Medium", true));
-            if (PkgInfo.TryGetValue(item.Key, out var info)) { var d = Text(info, "FUi", 12.5, "InkFaint"); d.Margin = T(0, 2, 0, 0); sp.Children.Add(d); }
+            if (!string.IsNullOrEmpty(item.Desc)) { var d = Text(item.Desc, "FUi", 12.5, "InkFaint"); d.Margin = T(0, 2, 0, 0); sp.Children.Add(d); }
             Add(g, sp, 1);
             var id = Text(item.Id, "FMono", 10.5, "InkFaint", noWrap: true);
             id.VerticalAlignment = VerticalAlignment.Center; id.Margin = T(16, 0, 12, 0); id.MaxWidth = 260; id.TextTrimming = TextTrimming.CharacterEllipsis;

@@ -188,7 +188,7 @@ widgets:
         current_line_width: 1
         current_line_style: "dot"
 
-  # Ryoku VPN (vpn.ps1, a companion of Hiddify): state from the agent's status file; click - mini window, right click - Hiddify
+  # Ryoku VPN (modules\vpn, a companion of Hiddify): state from the agent's status file; click - mini window, right click - Hiddify
   vpn:
     type: "yasb.custom.CustomWidget"
     options:
@@ -200,16 +200,16 @@ widgets:
       tooltip: true
       tooltip_label: "{data[tip]}"
       exec_options:
-        run_cmd: 'cmd.exe /c type {{root}}\cache\vpn\status.json'
+        run_cmd: 'cmd.exe /c type "{{state}}\vpn\status.json"'
         run_interval: 2000
         return_format: "json"
         encoding: "utf-8"
       callbacks:
-        on_left: 'exec wscript.exe {{root}}\lib\vpn-cmd.vbs window'
-        on_right: 'exec wscript.exe {{root}}\lib\vpn-cmd.vbs open'
+        on_left: 'exec wscript.exe "{{root}}\modules\vpn\vpn-cmd.vbs" window'
+        on_right: 'exec wscript.exe "{{root}}\modules\vpn\vpn-cmd.vbs" open'
         on_middle: "toggle_label"
 
-  # zapret (lib\zapret-bar.vbs): service state; click - turn on/off (UAC), right click - Ryoku Settings -> zapret
+  # zapret (modules\zapret\zapret-bar.vbs): service state; click - turn on/off (UAC), right click - Ryoku Settings -> zapret
   zapret:
     type: "yasb.custom.CustomWidget"
     options:
@@ -220,13 +220,13 @@ widgets:
       tooltip: true
       tooltip_label: "{data[tip]}"
       exec_options:
-        run_cmd: 'cscript.exe //nologo //B {{root}}\lib\zapret-bar.vbs status {{colors.sun.strip}} {{colors.ink_faint.strip}} {{colors.alert.strip}}'
+        run_cmd: 'cscript.exe //nologo //B "{{root}}\modules\zapret\zapret-bar.vbs" status {{colors.sun.strip}} {{colors.ink_faint.strip}} {{colors.alert.strip}}'
         run_interval: 3000
         return_format: "json"
         encoding: "utf-8"
       callbacks:
-        on_left: 'exec wscript.exe {{root}}\lib\zapret-bar.vbs toggle'
-        on_right: 'exec {{root}}\RyokuSettings.exe -Page zapret'
+        on_left: 'exec wscript.exe "{{root}}\modules\zapret\zapret-bar.vbs" toggle'
+        on_right: 'exec "{{root}}\RyokuSettings.exe" -Page zapret'
         on_middle: "toggle_label"
 
   volume:
